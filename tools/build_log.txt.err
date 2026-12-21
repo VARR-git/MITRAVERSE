@@ -1,0 +1,15 @@
+WARNING: Property agent_height is ceiled to cell_height voxel units and loses precision.
+   at: generator_bake_from_source_geometry_data (modules/navigation_3d/3d/nav_mesh_generator_3d.cpp:367)
+   GDScript backtrace (most recent call first):
+       [0] _build_game_world_scene (res://tools/build_world.gd:607)
+       [1] _build_all (res://tools/build_world.gd:21)
+WARNING: Property agent_max_climb is floored to cell_height voxel units and loses precision.
+   at: generator_bake_from_source_geometry_data (modules/navigation_3d/3d/nav_mesh_generator_3d.cpp:370)
+   GDScript backtrace (most recent call first):
+       [0] _build_game_world_scene (res://tools/build_world.gd:607)
+       [1] _build_all (res://tools/build_world.gd:21)
+WARNING: Property agent_radius is ceiled to cell_size voxel units and loses precision.
+   at: generator_bake_from_source_geometry_data (modules/navigation_3d/3d/nav_mesh_generator_3d.cpp:373)
+   GDScript backtrace (most recent call first):
+       [0] _build_game_world_scene (res://tools/build_world.gd:607)
+       [1] _build_all (res://tools/build_world.gd:21)

@@ -1,0 +1,25 @@
+Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org
+
+=== MITRA PHASE 1 AUTOMATED VERIFICATION ===
+  [PASS] game_world.tscn loads cleanly
+  [PASS] Starts at 05:00 (300 min)
+  [PASS] Player spawns inside bedroom
+  [PASS] Player has real Skeleton3D (20 bones)
+  [PASS] Player has >= 14 animations
+  [PASS] NavigationMesh baked with polygons
+  [PASS] NPCManager spawned 16 students + 6 teachers + 2 staff
+  [PASS] NPC mesh rotated 180 deg (moonwalk fixed)
+  [PASS] Before 06:45 students go to classrooms (not field)
+  [PASS] Home preparation completes Q001
+  [PASS] Arrival before 06:45 on time (Q002 completed)
+  [PASS] 06:45 students walk from classrooms to assembly field
+  [PASS] 06:50 all 16 students gathered at assembly field
+  [PASS] 08:00 all 16 students enter/sit in classrooms
+  [PASS] 10:15 break splits across cafeteria(8), balcony(4), class(4)
+  [PASS] 15:10 starts Afternoon Assembly Prep
+  [PASS] 15:10 students walk toward assembly field
+  [PASS] 15:15 starts Afternoon Assembly
+  [PASS] 15:15 all 16 students gathered at field
+  [PASS] 16:00 all 16 students walk home out of school
+  [PASS] Returning home completes day & pauses clock
+=== SUMMARY: 21 PASSED, 0 FAILED ===

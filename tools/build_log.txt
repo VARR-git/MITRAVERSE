@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org
+
+=== MITRA World Builder Starting ===
+  [SCENE] Saved res://scenes/characters/player.tscn
+  [SCENE] Saved res://scenes/characters/npc_character.tscn
+  [SCENE] Saved res://scenes/main/main_menu.tscn
+  Baking NavigationMesh...
+  [SCENE] Saved res://scenes/main/game_world.tscn
+=== MITRA World Builder Complete ===

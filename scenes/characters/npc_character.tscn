@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_controller.gd" id="1_16wv8"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_vwdjj"]
+radius = 0.28
+height = 1.66
+
+[node name="NPCCharacter" type="CharacterBody3D" unique_id=1486877653]
+collision_layer = 8
+script = ExtResource("1_16wv8")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1345656113]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.83, 0)
+shape = SubResource("CapsuleShape3D_vwdjj")
+
+[node name="ModelPivot" type="Node3D" parent="." unique_id=682935265]
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1758947168]
