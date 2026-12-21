@@ -13,8 +13,7 @@ extends Node3D
 ##   11:00   : Return to classrooms for Learning Session II
 ##   12:30   : Break II (crowded cafeteria, chatting on balcony & in class)
 ##   13:15   : Return to classrooms for Learning Session III
-##   15:10   : Walk from classrooms to gather at assembly field for afternoon assembly
-##   15:15   : Afternoon assembly begins (all gathered!)
+##   15:15   : Walk from classrooms to gather for afternoon assembly
 ##   16:00   : Walk out main gate to individual houses in residential neighborhood
 
 const STUDENT_MODELS := [
@@ -56,7 +55,6 @@ func _ready() -> void:
 	_build_slots()
 	_spawn_all_npcs()
 	DailyScheduleManager.schedule_phase_changed.connect(_on_phase_changed)
-	_on_phase_changed("home_morning", "", "")
 
 
 func _build_slots() -> void:
@@ -67,7 +65,7 @@ func _build_slots() -> void:
 
 	# 6 Teacher assembly slots neatly facing students (East, -90 deg)
 	for i in range(6):
-		teacher_assembly_slots.append(Vector3(-8.4 - (i / 3) * 1.3, 0.10, -18.5 + (i % 3) * 2.6))
+		teacher_assembly_slots.append(Vector3(-8.4 + (i / 3) * 1.3, 0.10, -18.5 + (i % 3) * 2.6))
 
 	# 16 Classroom seats (clear of desks, facing North = 0 deg toward whiteboard!)
 	# Students 0..5 -> 6 chairs inside Kelas X-1 (matching Desk_0..5 exactly!)
@@ -101,9 +99,9 @@ func _build_slots() -> void:
 	# Break slots: 8 crowded in Kantin Mitra, 4 chatting on corridor balcony, 4 chatting/relaxing inside Kelas X-1!
 	break_slots = [
 		# 8 in Kantin Mitra (benches + food counter queue)
-		{"pos": Vector3(17.2, 0.16, -19.0), "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(-90)},
+		{"pos": Vector3(16.55, 0.16, -19.0), "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(-90)},
 		{"pos": Vector3(19.2, 0.16, -19.0), "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(90)},
-		{"pos": Vector3(17.2, 0.16, -14.0), "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(-90)},
+		{"pos": Vector3(16.55, 0.16, -14.0), "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(-90)},
 		{"pos": Vector3(19.2, 0.16, -14.0), "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(90)},
 		{"pos": Vector3(17.2, 0.16, -9.0),  "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(-90)},
 		{"pos": Vector3(22.1, 0.16, -16.5), "area": "kantin", "state": NPCController.BehaviorState.CHATTING, "yaw": deg_to_rad(-90)},
@@ -224,6 +222,7 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 				if i < 10:
 					st.snap_to(classroom_slots[i]["pos"], NPCController.BehaviorState.SITTING, classroom_slots[i]["yaw"])
 				else:
+					st.snap_to(Vector3(-1.5 + (i - 10) * 1.4, 0.12, 19.5 + (i % 2) * 2.5), NPCController.BehaviorState.IDLE)
 					var path := _path_to_classroom(i, st.global_position)
 					st.navigate_path(path, NPCController.BehaviorState.MOVING_TO_CLASSROOM, NPCController.BehaviorState.SITTING, 0.0, 3.6)
 			for idx in range(teachers.size()):
@@ -231,22 +230,15 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 				teachers[idx].snap_to(ts["pos"], NPCController.BehaviorState.IDLE, ts["yaw"])
 
 		"assembly_prep_morning", "assembly_prep_afternoon":
-			# 06:45 / 15:10: walk out of classrooms briskly to gather at the assembly field!
+			# Walk out of classrooms briskly to gather at the assembly field.
 			for i in range(students.size()):
 				var st := students[i]
 				var p := _path_from_class_to_target(i, st.global_position, assembly_slots[i])
 				st.navigate_path(p, NPCController.BehaviorState.MOVING_TO_ASSEMBLY, NPCController.BehaviorState.ASSEMBLY_STANDING, west_yaw, 5.2)
 			for idx in range(teachers.size()):
 				var t := teachers[idx]
-				var tp := _path_from_class_to_target(0, t.global_position, teacher_assembly_slots[idx]) if t.global_position.x < -18.0 else [teacher_assembly_slots[idx]]
+				var tp := _path_from_class_to_target(1 if t.global_position.z < -31.0 else 0, t.global_position, teacher_assembly_slots[idx])
 				t.navigate_path(tp, NPCController.BehaviorState.MOVING_TO_ASSEMBLY, NPCController.BehaviorState.ASSEMBLY_STANDING, east_yaw, 4.8)
-
-		"morning_assembly", "afternoon_assembly":
-			# 06:50 / 15:15: assembly starts — ensure everyone is neatly gathered in formation!
-			for i in range(students.size()):
-				students[i].snap_to(assembly_slots[i], NPCController.BehaviorState.ASSEMBLY_STANDING, west_yaw)
-			for idx in range(teachers.size()):
-				teachers[idx].snap_to(teacher_assembly_slots[idx], NPCController.BehaviorState.ASSEMBLY_STANDING, east_yaw)
 
 		"learning_1", "learning_2", "learning_3":
 			# Students walk back into classrooms and sit facing the whiteboard!
@@ -274,7 +266,7 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 				var bs := break_slots[i]
 				var pts: Array[Vector3]
 				if bs["area"] == "class":
-					pts = _path_to_classroom(i, st.global_position)
+					pts = _path_to_classroom(0, st.global_position)
 					pts[-1] = bs["pos"]
 				elif bs["area"] == "balcony":
 					pts = []
@@ -293,7 +285,7 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 			]
 			for idx in range(teachers.size()):
 				var t := teachers[idx]
-				var p := _path_from_class_to_target(0, t.global_position, t_break[idx]) if t.global_position.x < -18.0 else [t_break[idx]]
+				var p := _path_from_class_to_target(1 if t.global_position.z < -31.0 else 0, t.global_position, t_break[idx])
 				t.navigate_path(p, NPCController.BehaviorState.WALKING, NPCController.BehaviorState.CHATTING, east_yaw if idx < 2 else 0.0, 3.8)
 
 		"go_home":

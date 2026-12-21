@@ -1,4 +1,4 @@
-"""Procedural PBR texture & signage generator for MITRA: A Day in My Life.
+"""Procedural PBR texture & signage generator for MITRAVERSE.
 Inspired by SMK Mitra Industri MM2100 reference photographs.
 Uses NumPy + Pillow (no external network assets).
 """
@@ -497,7 +497,7 @@ def gen_flag_and_clock():
 
 
 def main():
-    print("Generating procedural textures for MITRA: A Day in My Life...")
+    print("Generating procedural textures for MITRAVERSE...")
     gen_paving_block()
     gen_courtyard_markings()
     gen_blue_curtain_wall()

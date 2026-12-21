@@ -1,4 +1,4 @@
-"""Offline procedural audio generator (WAV) for MITRA: A Day in My Life."""
+"""Offline procedural audio generator (WAV) for MITRAVERSE."""
 import os
 import wave
 import math

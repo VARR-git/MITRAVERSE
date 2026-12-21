@@ -1,5 +1,5 @@
 extends Node
-## Global game state, settings, and daily attendance tracking for MITRA: A Day in My Life.
+## Global game state, settings, and daily attendance tracking for MITRAVERSE.
 
 signal graphics_quality_changed(level: int)
 signal day_completed(report: Dictionary)
@@ -11,7 +11,7 @@ var graphics_quality: int = GraphicsQuality.MEDIUM
 var mouse_sensitivity: float = 0.0028
 var master_volume: float = 0.8
 var day_name: String = "SELASA"
-var debug_mode_enabled: bool = true
+var debug_mode_enabled: bool = OS.is_debug_build()
 
 # Preparation flags at home
 var prep_flags: Dictionary = {

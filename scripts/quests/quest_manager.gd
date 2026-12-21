@@ -23,8 +23,8 @@ func init_default_quests() -> void:
 	var defs: Array[Dictionary] = [
 		{
 			"id": "Q001", "title": "Persiapan sebelum berangkat",
-			"description": "Periksa jam, ganti seragam, siapkan tas sekolah, lalu keluar rumah.",
-			"start": 300, "deadline": 395, "target_label": "Rumah",
+			"description": "Ganti seragam dan siapkan tas sekolah sebelum berangkat.",
+			"start": 300, "deadline": 405, "target_label": "Rumah",
 			"target_pos": Vector3(-12.0, 1.0, 52.0),
 			"ok": "Persiapan rapi! Kebiasaan baik dimulai dari rumah.",
 			"miss": "Waktu berangkat sudah dekat. Yuk, segera menuju sekolah."
@@ -87,23 +87,23 @@ func init_default_quests() -> void:
 		},
 		{
 			"id": "Q009", "title": "Kegiatan pembelajaran sesi ketiga",
-			"description": "Ikuti sesi pembelajaran terakhir di Kelas X-1 (13:15–15:10).",
-			"start": 795, "deadline": 910, "target_label": "Kelas X-1",
+			"description": "Ikuti sesi pembelajaran terakhir di Kelas X-1 (13:15–15:15).",
+			"start": 795, "deadline": 915, "target_label": "Kelas X-1",
 			"target_pos": Vector3(-21.0, 1.0, -24.5),
 			"ok": "Semua sesi kelas hari ini telah kamu ikuti dengan baik!",
 			"miss": "Sesi pembelajaran III selesai."
 		},
 		{
 			"id": "Q010", "title": "Bersiap apel sore",
-			"description": "Keluar dari kelas dan berkumpul di lapangan apel pukul 15:10.",
-			"start": 910, "deadline": 915, "target_label": "Lapangan Apel",
+			"description": "Mulai berkumpul di lapangan apel pukul 15:15.",
+			"start": 915, "deadline": 960, "target_label": "Lapangan Apel",
 			"target_pos": Vector3(-2.0, 1.0, -14.0),
 			"ok": "Kamu siap di barisan apel sore!",
 			"miss": "Apel sore sudah dimulai. Segera bergabung ke barisan."
 		},
 		{
 			"id": "Q011", "title": "Menyelesaikan apel sore",
-			"description": "Ikuti apel sore di lapangan (15:15–16:00).",
+			"description": "Ikuti apel sore di lapangan hingga pukul 16:00.",
 			"start": 915, "deadline": 960, "target_label": "Lapangan Apel",
 			"target_pos": Vector3(-2.0, 1.0, -14.0),
 			"ok": "Apel sore selesai! Terima kasih sudah menjaga kedisiplinan.",
@@ -133,10 +133,10 @@ func activate_quest(id: String) -> void:
 	if not quests.has(id):
 		return
 	var q: Dictionary = quests[id]
-	if q["status"] == Status.COMPLETED or q["status"] == Status.MISSED:
+	if q["status"] != Status.LOCKED and q["status"] != Status.AVAILABLE:
 		return
 	q["status"] = Status.ACTIVE
-	GameState.set_objective_marker(q["target_pos"], q["target_label"], true)
+	_update_marker()
 	quest_activated.emit(id, q)
 	quests_updated.emit()
 
@@ -145,9 +145,10 @@ func complete_quest(id: String, custom_message: String = "") -> void:
 	if not quests.has(id):
 		return
 	var q: Dictionary = quests[id]
-	if q["status"] == Status.COMPLETED or q["status"] == Status.MISSED:
+	if q["status"] != Status.ACTIVE:
 		return
 	q["status"] = Status.COMPLETED
+	_update_marker()
 	var msg: String = custom_message if custom_message != "" else q["ok"]
 	AudioManager.play_sfx("quest_complete", -6.0)
 	quest_completed.emit(id, q, msg)
@@ -159,14 +160,20 @@ func miss_quest(id: String, custom_message: String = "") -> void:
 	if not quests.has(id):
 		return
 	var q: Dictionary = quests[id]
-	if q["status"] == Status.COMPLETED or q["status"] == Status.MISSED:
+	if q["status"] != Status.ACTIVE:
 		return
 	q["status"] = Status.MISSED
+	_update_marker()
 	var msg: String = custom_message if custom_message != "" else q["miss"]
 	AudioManager.play_sfx("quest_missed", -8.0)
 	quest_missed.emit(id, q, msg)
 	notification_requested.emit("Catatan: " + q["title"], msg, "warning")
 	quests_updated.emit()
+
+
+func _update_marker() -> void:
+	var q := get_active_quest()
+	GameState.set_objective_marker(q.get("target_pos", Vector3.ZERO), q.get("target_label", ""), not q.is_empty())
 
 
 func get_status(id: String) -> int:

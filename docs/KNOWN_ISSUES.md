@@ -1,9 +1,8 @@
-# Known Issues & Limitations (Phase 1)
+# Known issues and unverified areas
 
-Dokumen ini diperbarui secara jujur selama proses pengembangan dan pengujian.
-
-1. **Blender tidak terpasang di mesin lokal:** Semua aset 3D `.glb` (karakter ber-skeleton, furnitur, kendaraan, vegetasi, properti) dihasilkan melalui generator GLTF 2.0 Python prosedural. Geometrinya bersih, UV-mapped, dan memiliki skeleton/animasi nyata, namun dapat disempurnakan lebih lanjut oleh seniman 3D di Blender pada iterasi berikutnya.
-2. **Animasi karakter:** Animasi dasar (`idle`, `walk`, `jog`, `run`, `turn_left`, `turn_right`, `jump`, `land`, `sit`, `stand_up`, `interact`, `greet`, `assembly_stand`, `backpack_adjust`) dibuat secara prosedural dengan keyframe quaternion/rotasi pada Skeleton3D GLTF. Cukup halus dan fungsional untuk Phase 1, tetapi belum menggunakan motion-capture.
-3. **Renderer GL Compatibility:** Proyek saat ini dikonfigurasi pada `gl_compatibility` demi kompatibilitas laptop siswa. Beberapa fitur Forward+ seperti SDFGI/SSAO tidak tersedia di mode ini; pencahayaan dioptimalkan dengan `DirectionalLight3D`, `WorldEnvironment`, tekstur normal/roughness, dan cahaya tambahan pada jam gelap.
-4. **Audio placeholder prosedural:** File WAV dihasilkan melalui sintesis digital Python. Dapat diganti dengan rekaman suara asli berlisensi di tahap polesan akhir.
-5. **Ruang tambahan di luar area inti:** Kelas utama (`X-1`), ruang serbaguna/praktik, lobi/TU, toilet, dan kantin memiliki interior penuh dan dapat dimasuki; ruangan lain di lantai 2–3 menggunakan fasad eksterior dan pintu tertutup sesuai cakupan Phase 1.
+- The school day works in automated simulation. Manual input and camera review over the entire home–school–home route, slopes, jumping and landing, and every interior is still pending.
+- Students walk to formation when preparation starts. The default clock gives five real seconds from 06:45 to 06:50, which is shorter than crossing the campus on foot. NPCs continue into formation after the bell. Navigation tests allow up to 30 simulated real seconds per transition. Dynamic crowd spacing and clipping during traffic remain unverified.
+- Models remain stylized and procedural. Student backpacks were revised; full-body deformation, seated contact, shoe placement while walking, and every animation transition have not been individually signed off. Some destinations use aisle standing/rest positions and the background rooms and neighbor houses remain simplified.
+- The project includes no release export preset or packaged Windows build. Audio uses synthesized assets; recorded ambience and announcements are not included. Listening on speakers/headphones and platform volume tests remain unverified.
+- The runtime uses local resources. An explicit disconnected-network run and redistribution permission for school marks/reference material have not been independently confirmed.
+- Blender/Blender Python and a Blender MCP integration were not available in the discovered local workflow. Godot-MCP editor import can report a disconnect timeout at shutdown; gameplay runs separately.

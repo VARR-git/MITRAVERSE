@@ -1,5 +1,5 @@
 extends Control
-## Clean Main Menu in Bahasa Indonesia for MITRA: A Day in My Life.
+## Clean Main Menu in Bahasa Indonesia for MITRAVERSE.
 
 var _guide_panel: PanelContainer
 
@@ -7,6 +7,7 @@ var _guide_panel: PanelContainer
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
+	AudioManager.stop_ambience()
 	_build_menu()
 
 
@@ -53,14 +54,14 @@ func _build_menu() -> void:
 	card.add_child(vb)
 
 	var tag := Label.new()
-	tag.text = "SIMULASI KEHIDUPAN SEKOLAH • PHASE 1"
+	tag.text = "SIMULASI KEHIDUPAN SEKOLAH"
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.add_theme_font_size_override("font_size", 12)
 	tag.add_theme_color_override("font_color", Color(0.58, 0.80, 0.98))
 	vb.add_child(tag)
 
 	var title := Label.new()
-	title.text = "MITRA: A Day in My Life"
+	title.text = "MITRAVERSE"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override("font_color", Color(0.98, 0.98, 1.0))
@@ -86,6 +87,7 @@ func _build_menu() -> void:
 		get_tree().change_scene_to_file("res://scenes/main/game_world.tscn")
 	)
 	vb.add_child(btn_play)
+	btn_play.grab_focus()
 
 	var btn_guide := Button.new()
 	btn_guide.text = "Panduan Kontrol"
@@ -111,7 +113,7 @@ func _build_menu() -> void:
 		"WASD: Bergerak  •  Mouse: Kamera\n" +
 		"Shift: Lari  •  Space: Lompat\n" +
 		"E: Berinteraksi  •  Tab: Jadwal & Quest\n" +
-		"Esc: Menu Jeda  •  F12: Alat Uji Developer"
+		"Esc: Menu Jeda"
 	)
 	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	gl.add_theme_font_size_override("font_size", 13)

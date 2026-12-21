@@ -1,7 +1,7 @@
-# MITRA: A Day in My Life — Game Design Document (Phase 1)
+# MITRAVERSE — Game Design Document (Phase 1)
 
 ## Ringkasan Konsep
-- **Judul:** MITRA: A Day in My Life
+- **Judul:** MITRAVERSE
 - **Genre:** Simulasi Kehidupan Sekolah Edukatif (Third-Person 3D)
 - **Platform:** Windows Desktop (Single-player Offline)
 - **Bahasa Utama:** Bahasa Indonesia
@@ -26,10 +26,10 @@
 | 10:15–11:00 | Istirahat pertama | Q006 — Istirahat pertama |
 | 11:00–12:30 | Sesi pembelajaran II | Q007 — Kegiatan pembelajaran sesi kedua |
 | 12:30–13:15 | Istirahat kedua | Q008 — Istirahat kedua |
-| 13:15–15:10 | Sesi pembelajaran III | Q009 — Kegiatan pembelajaran sesi ketiga |
-| 15:10–15:15 | Kumpul apel sore dari kelas ke lapangan | Q010 — Bersiap apel sore |
-| 15:15–16:00 | Apel sore berlangsung di lapangan | Q011 — Menyelesaikan apel sore |
-| > 16:00 | Pulang kembali ke rumah masing-masing | Q012 — Pulang ke rumah |
+| 13:15–15:15 | Sesi pembelajaran III | Q009 — Kegiatan pembelajaran sesi ketiga |
+| Mulai 15:15 | Kumpul apel sore dari kelas ke lapangan | Q010 — Bersiap apel sore |
+| Hingga 16:00 | Ikuti kegiatan apel sore di lapangan; jam mulai resmi belum ditetapkan | Q011 - Menyelesaikan apel sore |
+| Mulai 16:00 | Pulang kembali ke rumah masing-masing | Q012 - Pulang ke rumah |
 
 ## Kontrol
 - **WASD**: Bergerak relatif terhadap kamera

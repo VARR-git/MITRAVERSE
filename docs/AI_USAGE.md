@@ -1,4 +1,6 @@
-# AI Usage & Attribution Log — Kompetisi Generative AI SMK Mitra Industri
+# AI Usage & Attribution Log - Kompetisi Generative AI SMK Mitra Industri
+
+Phase 1.5: OpenCode with OpenAI GPT-6.2 Sol assisted the inherited-code review, gameplay repairs, Godot navigation rebake, presentation and backpack-generator edits, regression testing, and documentation. No AI service or newly downloaded assets were added to gameplay.
 
 ## Kebijakan Proyek
 - **AI digunakan pada tahap pengembangan**, bukan saat runtime. Game berjalan 100% offline tanpa API LLM, chatbot, atau layanan eksternal.

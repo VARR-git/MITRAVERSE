@@ -38,29 +38,33 @@ func reset_clock(start_min: float = START_MINUTES) -> void:
 
 func set_scheduled_events(events: Array[Dictionary]) -> void:
 	_scheduled_events = events.duplicate(true)
+	_scheduled_events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["time"] < b["time"])
 
 
 func advance_minutes(amount: float) -> void:
 	if amount <= 0.0:
 		return
-	total_minutes = minf(total_minutes + amount, 1439.99)
-	var cur_int: int = int(floor(total_minutes))
+	var target := minf(total_minutes + amount, 1439.99)
+	var cur_int: int = int(floor(target))
 	if cur_int != _last_minute_int:
 		# Step through every crossed minute so events never skip
 		for m in range(_last_minute_int + 1, cur_int + 1):
+			total_minutes = float(m)
+			_last_minute_int = m
+			var was_paused := is_paused
 			minute_passed.emit(m)
 			_check_events(m)
-		_last_minute_int = cur_int
+			if is_paused and not was_paused:
+				target = total_minutes
+				break
+	total_minutes = target
 	time_changed.emit(total_minutes, get_hour(), get_minute())
 
 
 func set_time(hour: int, minute: int, trigger_missed_events: bool = true) -> void:
 	var target: float = float(clampi(hour, 0, 23) * 60 + clampi(minute, 0, 59))
 	if target < total_minutes:
-		total_minutes = target
-		_last_minute_int = int(floor(target))
-		_triggered_events.clear()
-		time_changed.emit(total_minutes, get_hour(), get_minute())
+		# Rewinding the clock alone cannot rewind quests, NPCs, or attendance.
 		return
 	if trigger_missed_events:
 		advance_minutes(target - total_minutes)
@@ -74,7 +78,7 @@ func _check_events(current_min: int) -> void:
 	for ev in _scheduled_events:
 		var id: String = ev["id"]
 		var trigger_min: int = int(ev["time"])
-		if current_min >= trigger_min and not _triggered_events.has(id):
+		if current_min == trigger_min and not _triggered_events.has(id):
 			_triggered_events[id] = true
 			event_triggered.emit(id, current_min)
 

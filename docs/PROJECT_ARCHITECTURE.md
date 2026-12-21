@@ -1,27 +1,21 @@
-# Arsitektur Proyek — MITRA: A Day in My Life
+# Project architecture
 
-## Mesin & Konfigurasi
-- **Engine:** Godot Engine 4.8-stable (Mono)
-- **Bahasa Gameplay:** GDScript (typed GDScript)
-- **Fisika 3D:** Jolt Physics
-- **Renderer:** GL Compatibility (dioptimalkan untuk laptop siswa 1080p)
-- **Pipeline Aset:** Procedural GLTF 2.0 (`.glb`) dengan Skeleton3D, skinning weights, dan animasi + tekstur PBR prosedural (PIL/NumPy) + perakitan scene modular Godot.
+MITRAVERSE runs on Godot 4.8 Mono, using GDScript, GL Compatibility, and Jolt. Game content and audio load from the project. The C# Godot-MCP addon is editor tooling.
 
-## Sistem Autoload (Singletons)
-1. `GameState` (`res://scripts/core/game_state.gd`): Menyimpan status progres harian, pengaturan grafis/audio/sensitivitas, status jeda, dan statistik kehadiran.
-2. `GameTimeManager` (`res://scripts/time/game_time_manager.gd`): Jam internal 24-jam deterministik (mulai 05:00 = 300 menit), akselerasi waktu (default 1 detik nyata = 1 menit game), pause/resume, skip waktu, sinyal perubahan waktu.
-3. `QuestManager` (`res://scripts/quests/quest_manager.gd`): Mengelola 12 quest harian (`Q001`–`Q012`) dari resource `.tres`/definisi data terpisah dengan status `Locked`, `Available`, `Active`, `Completed`, `Missed`.
-4. `DailyScheduleManager` (`res://scripts/scheduling/daily_schedule_manager.gd`): Menjalankan peristiwa jadwal harian secara tepat sekali (anti-duplikat), memicu transisi quest, bel sekolah, dan perilaku NPC.
-5. `AudioManager` (`res://scripts/core/audio_manager.gd`): Sintesis audio prosedural offline (bel sekolah, suara UI, notifikasi quest, langkah kaki, ambience pagi) tanpa ketergantungan eksternal.
+| Entry point | Responsibility |
+|---|---|
+| `scenes/main/main_menu.tscn` | Indonesian menu and controls guide. |
+| `scenes/main/game_world.tscn` | Playable campus and neighborhood, static colliders, baked `NavigationRegion3D`, lights, trigger zones, interactables, NPCs, and HUD. Most building and interior nodes live directly in this scene. |
+| `scenes/characters/player.tscn` | Player capsule, rigged GLB, camera spring arm and interaction sensor. |
+| `scenes/characters/npc_character.tscn` | NPC capsule and navigation agent; model variants are assigned by `NPCManager`. |
+| `scripts/time/game_time_manager.gd` | Authoritative clock. Starts at 300 minutes (05:00), defaults to one game minute per real second, and evaluates skipped boundaries in chronological order. |
+| `scripts/scheduling/daily_schedule_manager.gd` | Translates clock events into phases, quest transitions and school bells. See [the schedule](GAME_DESIGN.md). |
+| `scripts/core/game_world_controller.gd` | Connects gameplay zones to attendance and interactions; ends/restarts the day. |
+| `scripts/quests/quest_manager.gd` | Owns Q001–Q012 definitions and statuses and synchronizes the beacon with the active objective. `quest_data.gd` is unused resource scaffolding. |
+| `scripts/core/game_state.gd` | Session settings, preparation flags, attendance and report data. No persistent save system. |
+| `scripts/npc/npc_manager.gd` | Assigns unique destination slots by phase. NPC agents request paths when assigned, at waypoints or after stalling. |
+| `scripts/core/walking_character.gd` | Shared collision-checked traversal for low thresholds. Player and NPCs use `CharacterBody3D`. |
+| `scripts/core/audio_manager.gd`, `default_bus_layout.tres` | Offline WAV playback, ambience transitions, and separate SFX/UI buses. |
+| `scripts/environment/time_of_day_controller.gd`, `scripts/ui/hud_controller.gd` | Time-of-day presentation, HUD, schedule, settings, notifications, and daily report. |
 
-## Sistem Scene Modular
-- `scenes/main/main_menu.tscn`: Layar utama Bahasa Indonesia dengan pratinjau dunia 3D sekolah secara langsung.
-- `scenes/main/game_world.tscn`: Scene dunia utama yang mengintegrasikan rumah pemain, lingkungan perumahan, jalan raya & trotoar, kampus SMK Mitra Industri MM2100, NavigationRegion3D, pencahayaan TimeOfDay, Player, NPC Manager, dan HUD/UI.
-- `scenes/characters/`: Prefab `player.tscn` dan `npc_character.tscn` berbasis GLB ber-skeleton.
-- `scenes/buildings/`: Rumah pemain, rumah warga, warung, gedung sekolah (utama, kelas, utara, kantin, pos satpam, gerbang).
-- `scenes/interiors/`: Interior kamar tidur, ruang tamu, dapur/makan, kamar mandi, ruang kelas X-1, ruang serbaguna/praktik, kantin, resepsionis/TU.
-- `scenes/interactables/`: Titik interaksi modular (`InteractableArea`) dengan prompt `E — ...`.
-- `scenes/ui/`: HUD, panel jadwal (`Tab`), menu pause (`Esc`), menu pengaturan, laporan harian, dan alat debug developer.
-
-## Komunikasi Antar Sistem
-Semua sistem berkomunikasi melalui **Godot Signals** agar terlepas (decoupled), mudah diuji, dan siap diperluas ke Phase 2 (mini-game edukatif).
+`tools/build_world.gd` is a batch generator, not a startup dependency. It rebuilds the entire scene; avoid running it over hand-edited scene work. Bake navigation from the static colliders after changing walkable geometry.

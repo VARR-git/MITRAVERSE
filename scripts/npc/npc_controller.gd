@@ -1,5 +1,5 @@
 class_name NPCController
-extends CharacterBody3D
+extends "res://scripts/core/walking_character.gd"
 ## Reusable NPC character using NavigationAgent3D + waypoint queue and compatible 20-bone AnimationPlayer.
 ## Properly rotates glTF (+Z forward) models by 180 deg so forward matches Godot -Z (no moonwalk!).
 
@@ -41,8 +41,10 @@ var _nav_ready: bool = false
 
 func _ready() -> void:
 	if nav_agent:
-		nav_agent.path_desired_distance = 0.55
-		nav_agent.target_desired_distance = 0.60
+		# Match the height of the floor polygons from the static-collider bake.
+		nav_agent.path_height_offset = 0.15
+		nav_agent.path_desired_distance = 0.36
+		nav_agent.target_desired_distance = 0.40
 		nav_agent.max_speed = move_speed
 		nav_agent.avoidance_enabled = false # Avoid stalls in narrow doorways/corridors
 		nav_agent.radius = 0.34
@@ -99,6 +101,7 @@ func navigate_path(points: Array[Vector3], moving_state: int, arrival_state: int
 	_arrival_state = arrival_state
 	has_target = true
 	_stuck_timer = 0.0
+	_last_pos = global_position
 	if nav_agent and _nav_ready:
 		nav_agent.target_position = target_position
 
@@ -121,6 +124,9 @@ func snap_to(pos: Vector3, arrival_state: int, facing_yaw_rad: float = 0.0) -> v
 
 
 func _physics_process(delta: float) -> void:
+	if not has_target and is_on_floor() and state != BehaviorState.CHATTING \
+			and is_zero_approx(velocity.x) and is_zero_approx(velocity.z):
+		return
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 
@@ -140,25 +146,19 @@ func _physics_process(delta: float) -> void:
 				if model_pivot:
 					model_pivot.rotation.y = target_facing_yaw
 		else:
-			var move_target := target_position
-			if nav_agent and _nav_ready and not nav_agent.is_navigation_finished():
-				var nav_next := nav_agent.get_next_path_position()
-				if Vector2(nav_next.x - global_position.x, nav_next.z - global_position.z).length() > 0.20:
-					move_target = nav_next
-			var dir := move_target - global_position
-			dir.y = 0.0
-			if dir.length() > 0.05:
-				var desired := dir.normalized() * move_speed
-				_apply_horiz_velocity(desired, delta)
-			# Unstuck safeguard so NPCs never freeze outside a doorway
+			velocity.x = 0.0
+			velocity.z = 0.0
+			if nav_agent and _nav_ready:
+				var next := nav_agent.get_next_path_position()
+				if not nav_agent.is_navigation_finished():
+					var dir := next - global_position
+					dir.y = 0.0
+					_apply_horiz_velocity(dir.normalized() * minf(move_speed, dir.length() / delta), delta)
+			# Retry in place if temporarily blocked; never bypass wall collision.
 			if global_position.distance_squared_to(_last_pos) < 0.0004:
 				_stuck_timer += delta
-				if _stuck_timer > 1.2:
-					# Gentle direct nudge toward waypoint
-					var direct := (target_position - global_position)
-					direct.y = 0.0
-					if direct.length() > 0.1:
-						global_position += direct.normalized() * minf(0.8, direct.length())
+				if _stuck_timer > 2.0 and nav_agent and _nav_ready:
+					nav_agent.target_position = target_position
 					_stuck_timer = 0.0
 			else:
 				_stuck_timer = 0.0
@@ -175,7 +175,7 @@ func _physics_process(delta: float) -> void:
 				else:
 					_play_anim("idle")
 
-	move_and_slide()
+	move_with_thresholds(delta)
 	if has_target or state != BehaviorState.CHATTING:
 		_update_animation()
 

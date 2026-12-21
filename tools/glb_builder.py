@@ -1,4 +1,4 @@
-"""Minimal, rock-solid GLTF 2.0 (.glb) binary builder for MITRA: A Day in My Life.
+"""Minimal, rock-solid GLTF 2.0 (.glb) binary builder for MITRAVERSE.
 Supports:
   - Multi-material PBR meshes (positions, smooth normals, UVs, indices)
   - Optional skeletal skinning (joints, inverseBindMatrices, JOINTS_0, WEIGHTS_0)

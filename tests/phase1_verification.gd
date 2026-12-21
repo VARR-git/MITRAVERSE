@@ -1,6 +1,5 @@
 extends Node
-## Automated Phase 1 verification test suite including NPC moonwalk fix,
-## dark-blue teachers, and exact 06:45/06:50 & 15:10/15:15 schedule behaviors.
+## Day-loop regressions. Pass --verify-navigation after `--` for full route traversal.
 
 var passed: int = 0
 var failed: int = 0
@@ -20,7 +19,7 @@ func _ready() -> void:
 
 
 func _run_all() -> void:
-	print("=== MITRA PHASE 1 AUTOMATED VERIFICATION ===")
+	print("=== MITRAVERSE PHASE 1 AUTOMATED VERIFICATION ===")
 	var world_ps := load("res://scenes/main/game_world.tscn") as PackedScene
 	_check("game_world.tscn loads cleanly", world_ps != null)
 	if not world_ps:
@@ -30,6 +29,7 @@ func _run_all() -> void:
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	GameTimeManager.pause_time()
 
 	# 1. Start at home at 05:00
 	_check("Starts at 05:00 (300 min)", GameTimeManager.get_formatted_time() == "05:00" and GameTimeManager.get_total_minutes_int() == 300)
@@ -71,9 +71,22 @@ func _run_all() -> void:
 	world._on_prepare_bag(world.player)
 	_check("Home preparation completes Q001", QuestManager.get_status("Q001") == QuestManager.Status.COMPLETED)
 
-	GameTimeManager.set_time(6, 30, true)
-	world._on_school_arrival(world.player)
+	GameTimeManager.set_time(6, 44, true)
+	world.teleport_named_location("gate")
+	var gate_start := world.player.global_position
+	Input.action_press("move_forward")
+	for i in range(42):
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	_check("Camera-relative movement crosses the real gate threshold", world.player.global_position.z < gate_start.z - 1.5 and world.player.is_on_floor())
 	_check("Arrival before 06:45 on time (Q002 completed)", GameState.arrived_on_time and QuestManager.get_status("Q002") == QuestManager.Status.COMPLETED)
+	_check("Paused clock does not cross a deadline during movement", GameTimeManager.get_total_minutes_int() == 404)
+	world.player.teleport_to(Vector3(-4.2, 0.25, 18), 0)
+	Input.action_press("move_forward")
+	for i in range(42):
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	_check("Walking into a gate pillar stops the player capsule", world.player.global_position.z > 16.3)
 
 	# 8. 06:45 prep -> students move to assembly field
 	GameTimeManager.set_time(6, 45, true)
@@ -83,17 +96,32 @@ func _run_all() -> void:
 			moving_to_asm += 1
 	_check("06:45 students walk from classrooms to assembly field", moving_to_asm == 16, "count=%d" % moving_to_asm)
 
-	# 9. 06:50 assembly begins -> all 16 students gathered neatly in field!
+	# Enter the field through the actual Area3D before the bell.
+	world.teleport_named_location("field")
+	for i in range(18):
+		await get_tree().physics_frame
+	var floor_y := world.player.global_position.y
+	Input.action_press("jump")
+	for i in range(14):
+		await get_tree().physics_frame
+	Input.action_release("jump")
+	_check("Jump leaves the ground", world.player.global_position.y > floor_y + 0.45 and not world.player.is_on_floor())
+	for i in range(70):
+		await get_tree().physics_frame
+	_check("Player lands on the courtyard collider", world.player.is_on_floor() and absf(world.player.global_position.y - 0.10) < 0.04)
+	_check("Field entry before the bell does not yet award attendance", not GameState.morning_assembly_attended)
 	GameTimeManager.set_time(6, 50, true)
-	var gathered_asm := 0
+	var assigned_asm := 0
 	for s in world.npc_manager.students:
-		if s.state == NPCController.BehaviorState.ASSEMBLY_STANDING and s.global_position.x > -10.0 and s.global_position.x < 10.0:
-			gathered_asm += 1
-	_check("06:50 all 16 students gathered at assembly field", gathered_asm == 16, "gathered=%d" % gathered_asm)
+		if s.state == NPCController.BehaviorState.MOVING_TO_ASSEMBLY:
+			assigned_asm += 1
+	_check("06:50 keeps formation routes without teleporting", assigned_asm == 16)
+	_check("06:50 credits a player inside the field at the bell", GameState.morning_assembly_attended)
+	_check("Teachers receive assembly routes", world.npc_manager.teachers.all(func(npc): return npc.has_target))
 
 	# 10. 08:00 learning session I -> all 16 students head to classrooms!
-	world._on_assembly_area(world.player)
 	GameTimeManager.set_time(8, 0, true)
+	_check("Staying in the field completes Q004", QuestManager.get_status("Q004") == QuestManager.Status.COMPLETED)
 	var heading_class := 0
 	for s in world.npc_manager.students:
 		if s.state == NPCController.BehaviorState.MOVING_TO_CLASSROOM or s.state == NPCController.BehaviorState.SITTING:
@@ -106,6 +134,8 @@ func _run_all() -> void:
 	var balcony_cnt := 0
 	var class_cnt := 0
 	for i in range(world.npc_manager.students.size()):
+		if world.npc_manager.students[i].state != NPCController.BehaviorState.MOVING_TO_CAFETERIA:
+			continue
 		var area: String = world.npc_manager.break_slots[i]["area"]
 		if area == "kantin": kantin_cnt += 1
 		elif area == "balcony": balcony_cnt += 1
@@ -113,26 +143,19 @@ func _run_all() -> void:
 	_check("10:15 break splits across cafeteria(8), balcony(4), class(4)", kantin_cnt == 8 and balcony_cnt == 4 and class_cnt == 4,
 		"k=%d b=%d c=%d" % [kantin_cnt, balcony_cnt, class_cnt])
 
-	# 12. 15:10 afternoon assembly prep (NOT 15:15!)
 	GameTimeManager.set_time(15, 10, true)
-	_check("15:10 starts Afternoon Assembly Prep", DailyScheduleManager.current_phase == "assembly_prep_afternoon")
+	_check("15:10 is still class time", DailyScheduleManager.current_phase == "learning_3")
+	GameTimeManager.set_time(15, 15, true)
+	_check("15:15 starts preparation; default schedule has no official start", DailyScheduleManager.current_phase == "assembly_prep_afternoon" and not DailyScheduleManager.has_afternoon_start())
 	var aft_moving := 0
 	for s in world.npc_manager.students:
 		if s.state == NPCController.BehaviorState.MOVING_TO_ASSEMBLY:
 			aft_moving += 1
-	_check("15:10 students walk toward assembly field", aft_moving == 16, "count=%d" % aft_moving)
-
-	# 13. 15:15 afternoon assembly begins (all gathered!)
-	GameTimeManager.set_time(15, 15, true)
-	_check("15:15 starts Afternoon Assembly", DailyScheduleManager.current_phase == "afternoon_assembly")
-	var aft_gathered := 0
-	for s in world.npc_manager.students:
-		if s.state == NPCController.BehaviorState.ASSEMBLY_STANDING:
-			aft_gathered += 1
-	_check("15:15 all 16 students gathered at field", aft_gathered == 16, "count=%d" % aft_gathered)
+	_check("15:15 students walk toward assembly field", aft_moving == 16, "count=%d" % aft_moving)
 
 	# 14. 16:00 dismissal -> students leave school toward houses!
 	GameTimeManager.set_time(16, 0, true)
+	_check("Remaining in the afternoon field completes Q011", QuestManager.get_status("Q011") == QuestManager.Status.COMPLETED)
 	var leaving_cnt := 0
 	for s in world.npc_manager.students:
 		if s.state == NPCController.BehaviorState.LEAVING_SCHOOL:
@@ -144,5 +167,66 @@ func _run_all() -> void:
 	world._on_home_arrival(world.player)
 	_check("Returning home completes day & pauses clock", GameState.day_finished and GameTimeManager.is_paused and QuestManager.get_status("Q012") == QuestManager.Status.COMPLETED)
 
+	world.teleport_named_location("gate")
+	for i in range(4):
+		await get_tree().physics_frame
+	world.start_new_day()
+	GameTimeManager.pause_time()
+	for i in range(4):
+		await get_tree().physics_frame
+	_check("Restart resets attendance, quests, and clock", GameTimeManager.get_total_minutes_int() == 300 and not GameState.morning_assembly_attended and QuestManager.get_status("Q004") == QuestManager.Status.LOCKED)
+	GameTimeManager.set_time(6, 45)
+	world._on_school_arrival(world.player)
+	_check("06:45 arrival is late; skipped preparation is missed", not GameState.arrived_on_time and QuestManager.get_status("Q002") == QuestManager.Status.MISSED and QuestManager.get_status("Q001") == QuestManager.Status.MISSED)
+	world._on_home_arrival(world.player)
+	_check("Returning before dismissal cannot complete the day", not GameState.day_finished)
+	GameTimeManager.set_time(16, 0)
+	_check("Missing both assemblies never awards attendance", QuestManager.get_status("Q004") == QuestManager.Status.MISSED and QuestManager.get_status("Q011") == QuestManager.Status.MISSED)
+	_check("Skipped breaks are missed", QuestManager.get_status("Q006") == QuestManager.Status.MISSED and QuestManager.get_status("Q008") == QuestManager.Status.MISSED)
+	_check("At home at dismissal completes the missed-attendance day", GameState.day_finished)
+	DailyScheduleManager.afternoon_assembly_start_minutes = 930
+	world.start_new_day()
+	GameTimeManager.pause_time()
+	world.teleport_named_location("field")
+	for i in range(4):
+		await get_tree().physics_frame
+	GameTimeManager.set_time(15, 15)
+	_check("Configured afternoon start keeps attendance locked during preparation", QuestManager.get_status("Q011") == QuestManager.Status.LOCKED)
+	GameTimeManager.set_time(15, 30)
+	_check("Configured start credits field occupancy at the boundary", DailyScheduleManager.current_phase == "afternoon_assembly" and GameState.afternoon_assembly_attended)
+	world.teleport_named_location("gate")
+	for i in range(4):
+		await get_tree().physics_frame
+	world.teleport_named_location("field")
+	for i in range(4):
+		await get_tree().physics_frame
+	GameTimeManager.set_time(16, 0)
+	_check("Leaving and returning late forfeits configured afternoon attendance", QuestManager.get_status("Q011") == QuestManager.Status.MISSED)
+	DailyScheduleManager.afternoon_assembly_start_minutes = 0
+	if "--verify-navigation" in OS.get_cmdline_user_args():
+		await _verify_navigation(world)
+	AudioManager.stop_ambience()
+	AudioManager.stop_day_sounds()
+	world.free()
+	# Godot's audio thread uses wall time even in fixed-FPS simulations.
+	var drain_until := Time.get_ticks_msec() + 100
+	while Time.get_ticks_msec() < drain_until:
+		await get_tree().process_frame
 	print("=== SUMMARY: %d PASSED, %d FAILED ===" % [passed, failed])
 	get_tree().quit(0 if failed == 0 else 1)
+
+
+func _verify_navigation(world: GameWorldController) -> void:
+	world.start_new_day()
+	GameTimeManager.pause_time()
+	world.teleport_named_location("classroom")
+	var manager := world.npc_manager
+	var actors := manager.students + manager.teachers
+	for boundary in [[5, 0], [6, 45], [8, 0], [10, 15], [11, 0], [12, 30], [13, 15], [15, 15], [16, 0]]:
+		GameTimeManager.set_time(boundary[0], boundary[1])
+		for frame in range(1800):
+			await get_tree().physics_frame
+			if actors.all(func(npc: NPCController) -> bool: return not npc.has_target):
+				break
+		var unfinished := actors.filter(func(npc: NPCController) -> bool: return npc.has_target)
+		_check("%02d:%02d NPCs reach assigned destinations" % boundary, unfinished.is_empty(), "%d unfinished" % unfinished.size())

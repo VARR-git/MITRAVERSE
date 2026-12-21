@@ -1,5 +1,5 @@
 class_name PlayerController
-extends CharacterBody3D
+extends "res://scripts/core/walking_character.gd"
 ## Responsive third-person player controller with SpringArm3D camera, smooth acceleration,
 ## animation state driver, interaction ray/overlap detector, and fall respawn recovery.
 
@@ -82,8 +82,6 @@ func _physics_process(delta: float) -> void:
 	# Gravity
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif not _was_on_floor:
-		_play_action_anim("land", 0.30)
 
 	# Movement input
 	var move_dir := Vector3.ZERO
@@ -108,11 +106,15 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, target_vel.x, accel * delta)
 	velocity.z = move_toward(velocity.z, target_vel.z, accel * delta)
 
-	move_and_slide()
+	move_with_thresholds(delta)
+	var landed := is_on_floor() and not _was_on_floor
 	_was_on_floor = is_on_floor()
+	if landed:
+		_play_action_anim("land", 0.30)
 
 	# Smoothly rotate character toward movement direction
-	var horiz_speed := Vector2(velocity.x, velocity.z).length()
+	var actual_velocity := get_real_velocity()
+	var horiz_speed := Vector2(actual_velocity.x, actual_velocity.z).length()
 	if move_dir.length() > 0.08:
 		var target_yaw := atan2(-move_dir.x, -move_dir.z)
 		model_pivot.rotation.y = lerp_angle(model_pivot.rotation.y, target_yaw, rotation_speed * delta)
@@ -164,6 +166,13 @@ func teleport_to(pos: Vector3, yaw_deg: float = 0.0) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	model_pivot.rotation.y = deg_to_rad(yaw_deg)
+	camera_pivot.rotation.y = model_pivot.rotation.y
+	spring_arm.rotation.x = deg_to_rad(14.0)
+	_action_anim_timer = 0.0
+	_step_timer = 0.12
+	_current_interactable = null
+	interaction_target_changed.emit("")
+	_play_anim("idle")
 
 
 func _on_interact_area_changed(_area: Area3D) -> void:

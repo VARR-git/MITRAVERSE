@@ -1,4 +1,4 @@
-"""Procedural rigged & animated GLTF 2.0 character generator for MITRA: A Day in My Life.
+"""Procedural rigged & animated GLTF 2.0 character generator for MITRAVERSE.
 Generates:
   - player/player_student.glb
   - students/student_male_a.glb, student_male_b.glb, student_female_a.glb, student_female_b.glb
@@ -283,8 +283,15 @@ def generate_character(filepath, cfg):
 
     # Backpack (for students!)
     if cfg.get("has_backpack", False):
-        add_bone_part(m_pack, make_uv_sphere(0.145 * s, 0.205 * s, 0.095 * s, (cx, cy + 0.02 * s, cz - 0.155 * s), segs=12, rings=10), 3)
-        add_bone_part(m_pack2, make_box(0.21 * s, 0.16 * s, 0.055 * s, (cx, cy - 0.04 * s, cz - 0.225 * s)), 3)
+        profile = [(0.0, -0.17), (0.106, -0.17), (0.133, -0.145),
+                   (0.145, -0.09), (0.145, 0.09), (0.133, 0.15),
+                   (0.094, 0.193), (0.0, 0.205)]
+        add_bone_part(m_pack, make_lathe([(r * s, y * s) for r, y in profile],
+                      (cx, cy + 0.02 * s, cz - 0.157 * s), scale_xz=(1, 0.60), segs=16), 3)
+        add_bone_part(m_pack2, make_uv_sphere(0.106 * s, 0.074 * s, 0.032 * s,
+                      (cx, cy - 0.055 * s, cz - 0.231 * s), segs=12, rings=6), 3)
+        add_bone_part(m_sole, make_box(0.134 * s, 0.009 * s, 0.006 * s,
+                      (cx, cy - 0.025 * s, cz - 0.255 * s)), 3)
         # Shoulder straps
         for sign in (1, -1):
             add_bone_part(m_pack2, make_box(0.036 * s, 0.26 * s, 0.022 * s, (cx + sign * 0.088 * s, cy + 0.06 * s, cz + 0.102 * s), rot=(-0.08, 0, 0)), 3)

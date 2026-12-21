@@ -1,5 +1,7 @@
 class_name HUDController
 extends CanvasLayer
+
+var _play_hud: Control
 ## Clean, modern educational game HUD in Bahasa Indonesia.
 ## Includes: Clock/Day, Active Quest card, Interaction prompt, Toast notifications,
 ## Daily Schedule/Quest panel (Tab), Pause Menu (Esc), Settings, Controls Guide,
@@ -66,12 +68,16 @@ func _build_ui() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_play_hud = Control.new()
+	_play_hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_play_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_play_hud)
 
 	# --- TOP-LEFT: Clock & Day Card ---
 	var clock_card := PanelContainer.new()
 	clock_card.position = Vector2(20, 18)
 	clock_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.08, 0.13, 0.22, 0.82)))
-	root.add_child(clock_card)
+	_play_hud.add_child(clock_card)
 	var clock_vb := VBoxContainer.new()
 	clock_vb.add_theme_constant_override("separation", 2)
 	clock_card.add_child(clock_vb)
@@ -98,12 +104,12 @@ func _build_ui() -> void:
 	q_card.offset_right = -20
 	q_card.offset_top = 18
 	q_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.08, 0.13, 0.22, 0.82)))
-	root.add_child(q_card)
+	_play_hud.add_child(q_card)
 	var q_vb := VBoxContainer.new()
 	q_vb.add_theme_constant_override("separation", 3)
 	q_card.add_child(q_vb)
 	var q_hdr := Label.new()
-	q_hdr.text = "QUEST HARIAN  [Tab: Jadwal]"
+	q_hdr.text = "TUGAS HARIAN  ·  TAB: JADWAL"
 	q_hdr.add_theme_font_size_override("font_size", 11)
 	q_hdr.add_theme_color_override("font_color", Color(0.56, 0.78, 0.98))
 	q_vb.add_child(q_hdr)
@@ -129,7 +135,7 @@ func _build_ui() -> void:
 	_prompt_panel.offset_bottom = -34
 	_prompt_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.08, 0.16, 0.28, 0.88), Color(0.92, 0.76, 0.32, 0.75)))
 	_prompt_panel.visible = false
-	root.add_child(_prompt_panel)
+	_play_hud.add_child(_prompt_panel)
 	_lbl_prompt = Label.new()
 	_lbl_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_prompt.add_theme_font_size_override("font_size", 15)
@@ -145,21 +151,23 @@ func _build_ui() -> void:
 	hint.text = "WASD: Gerak  |  Shift: Lari  |  Space: Lompat  |  E: Interaksi  |  Tab: Jadwal  |  Esc: Jeda"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.add_theme_color_override("font_color", Color(0.94, 0.96, 1.0, 0.78))
-	root.add_child(hint)
+	_play_hud.add_child(hint)
 
-	# --- TOP-CENTER: Toast Notification ---
+	# --- BOTTOM-CENTER: Toast Notification ---
 	_toast_panel = PanelContainer.new()
-	_toast_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast_panel.offset_left = -240
-	_toast_panel.offset_right = 240
-	_toast_panel.offset_top = 20
+	_toast_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_toast_panel.offset_left = -220
+	_toast_panel.offset_right = 220
+	_toast_panel.offset_top = -184
+	_toast_panel.offset_bottom = -90
 	_toast_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.10, 0.22, 0.34, 0.92), Color(0.45, 0.78, 0.96, 0.8)))
 	_toast_panel.visible = false
-	root.add_child(_toast_panel)
+	_play_hud.add_child(_toast_panel)
 	var tvb := VBoxContainer.new()
 	_toast_panel.add_child(tvb)
 	_lbl_toast_title = Label.new()
 	_lbl_toast_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_toast_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_toast_title.add_theme_font_size_override("font_size", 14)
 	_lbl_toast_title.add_theme_color_override("font_color", Color(0.98, 0.92, 0.62))
 	tvb.add_child(_lbl_toast_title)
@@ -291,7 +299,7 @@ func _build_ui() -> void:
 	dvb.add_child(dh)
 	var trow := HBoxContainer.new()
 	dvb.add_child(trow)
-	for pair in [["06:45", [6, 45]], ["06:50", [6, 50]], ["08:00", [8, 0]], ["10:15", [10, 15]], ["15:10", [15, 10]], ["15:15", [15, 15]], ["16:00", [16, 0]]]:
+	for pair in [["06:45", [6, 45]], ["06:50", [6, 50]], ["08:00", [8, 0]], ["10:15", [10, 15]], ["15:15", [15, 15]], ["16:00", [16, 0]]]:
 		var btn := Button.new()
 		btn.text = pair[0]
 		var hm: Array = pair[1]
@@ -349,6 +357,8 @@ func _add_btn(parent: Node, label: String, cb: Callable) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _report_panel.visible:
+		return
 	if event.is_action_pressed("toggle_schedule"):
 		_refresh_schedule_list()
 		_refresh_quest_display()
@@ -372,6 +382,7 @@ func _toggle_panel(target: PanelContainer) -> void:
 	var opening := not target.visible
 	_close_all_panels()
 	if opening:
+		_play_hud.hide()
 		target.visible = true
 		get_tree().paused = true
 		if player: player.set_controls_active(false)
@@ -384,6 +395,7 @@ func _show_sub_panel(target: PanelContainer) -> void:
 
 
 func _close_all_panels() -> void:
+	_play_hud.show()
 	_schedule_panel.visible = false
 	_pause_panel.visible = false
 	_settings_panel.visible = false
@@ -402,10 +414,17 @@ func _process(delta: float) -> void:
 
 func _on_time_changed(_tot: float, _h: int, _m: int) -> void:
 	if _lbl_time:
-		_lbl_time.text = GameTimeManager.get_formatted_time()
+		var display := "%02d:%02d" % [_h, _m]
+		if _lbl_time.text != display:
+			_lbl_time.text = display
 
 
-func _on_phase_changed(_id: String, title: String, _sub: String) -> void:
+func _on_phase_changed(id: String, title: String, _sub: String) -> void:
+	if id == "home_morning":
+		_close_all_panels()
+		_toast_timer = 0.0
+		_toast_panel.hide()
+		_prompt_panel.hide()
 	if _lbl_phase:
 		_lbl_phase.text = title
 	_refresh_schedule_list()
@@ -429,11 +448,14 @@ func _show_toast(title: String, msg: String, _kind: String) -> void:
 func _refresh_quest_display() -> void:
 	var aq := QuestManager.get_active_quest()
 	if aq.is_empty():
-		_lbl_quest_title.text = "Semua tugas selesai"
+		_lbl_quest_title.text = "Tidak ada tugas aktif"
 		_lbl_quest_desc.text = ""
 	else:
 		_lbl_quest_title.text = aq["title"]
-		_lbl_quest_desc.text = aq["description"]
+		var details: String = aq["target_label"]
+		if aq["deadline"] >= 0:
+			details += "  ·  Batas " + GameTimeManager.get_formatted_time(aq["deadline"])
+		_lbl_quest_desc.text = details + "\n" + aq["description"]
 	if not _quest_list:
 		return
 	for c in _quest_list.get_children():
@@ -490,6 +512,11 @@ func _show_daily_report(report: Dictionary) -> void:
 		arr_str = GameTimeManager.get_formatted_time(report["school_arrival_minutes"])
 		arr_str += " (Tepat waktu)" if report["arrived_on_time"] else " (Terlambat)"
 	var home_str := GameTimeManager.get_formatted_time(report["home_return_minutes"]) if report["home_return_minutes"] >= 0 else "-"
+	var feedback := "Pertahankan kebiasaan baikmu besok."
+	if not report["arrived_on_time"]:
+		feedback = "Besok, siapkan tas lebih awal agar tiba sebelum 06:45."
+	elif not report["morning_assembly"] or not report["afternoon_assembly"]:
+		feedback = "Besok, cek jadwal dan sisihkan waktu untuk menuju lapangan."
 	_report_body.text = (
 		"Hari: %s\n\n" % report["day_name"] +
 		"• Kedatangan Sekolah: %s\n" % arr_str +
@@ -499,9 +526,12 @@ func _show_daily_report(report: Dictionary) -> void:
 		"• Apel Sore: %s\n" % ("Hadir" if report["afternoon_assembly"] else "Terlewat") +
 		"• Tiba di Rumah: %s\n\n" % home_str +
 		"Quest Selesai: %d / %d  (Terlewat: %d)\n\n" % [report["completed_quests"], report["total_quests"], report["missed_quests"]] +
-		"Terima kasih sudah menjalani hari dengan disiplin!"
+		feedback
 	)
 	_close_all_panels()
+	_prompt_panel.hide()
+	_toast_panel.hide()
+	_play_hud.hide()
 	_report_panel.visible = true
 	get_tree().paused = true
 	if player: player.set_controls_active(false)

@@ -1,4 +1,4 @@
-"""Procedural GLB prop, furniture, vehicle & vegetation generator for MITRA: A Day in My Life."""
+"""Procedural GLB prop, furniture, vehicle & vegetation generator for MITRAVERSE."""
 import os
 import math
 from glb_builder import GLBWriter, make_box, make_cylinder, make_uv_sphere, make_lathe

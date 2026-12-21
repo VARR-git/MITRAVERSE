@@ -12,7 +12,10 @@ extends Node3D
 @export var flag_mesh: Node3D
 
 var _flag_time: float = 0.0
-var _hud: CanvasLayer = null
+@onready var _field: Area3D = $Zones/AssemblyArea
+@onready var _classroom: Area3D = $Zones/ClassroomArea
+@onready var _cafeteria: Area3D = $Zones/CafeteriaArea
+@onready var _home: Area3D = $Zones/HomeArrivalArea
 
 
 func _ready() -> void:
@@ -25,6 +28,8 @@ func _ready() -> void:
 	_connect_zone("Zones/ClassroomArea", _on_classroom_area)
 	_connect_zone("Zones/CafeteriaArea", _on_cafeteria_area)
 	_connect_zone("Zones/HomeArrivalArea", _on_home_arrival)
+	_field.body_exited.connect(_on_field_exited)
+	DailyScheduleManager.schedule_phase_changed.connect(_on_phase_changed)
 
 	# Wire interactables
 	_connect_interactable("Interactables/AlarmClockInteract", _on_check_clock)
@@ -40,10 +45,14 @@ func _ready() -> void:
 
 
 func start_new_day() -> void:
+	get_tree().paused = false
+	AudioManager.stop_day_sounds()
 	GameState.reset_day()
 	QuestManager.reset_quests()
 	GameTimeManager.reset_clock(300.0) # 05:00 exact
 	DailyScheduleManager.reset_schedule()
+	for area: InteractableArea in $Interactables.get_children():
+		area.reset_interactable()
 	if player:
 		player.teleport_to(player.spawn_position, 180.0)
 		player.set_controls_active(true)
@@ -92,43 +101,64 @@ func _on_school_arrival(body: Node3D) -> void:
 	AudioManager.play_ambience("school_ambience")
 	if mins < 405: # before 06:45
 		GameState.arrived_on_time = true
-		if QuestManager.get_status("Q001") == QuestManager.Status.ACTIVE:
-			QuestManager.complete_quest("Q001", "Berangkat ke sekolah selesai!")
 		QuestManager.complete_quest("Q002", "Tiba pukul %s (Tepat waktu!)." % GameTimeManager.get_formatted_time(mins))
 		QuestManager.activate_quest("Q003")
 	else:
 		GameState.arrived_on_time = false
 		QuestManager.miss_quest("Q002", "Tiba pukul %s (Terlambat). Tetap semangat mengikuti kegiatan!" % GameTimeManager.get_formatted_time(mins))
-		QuestManager.activate_quest("Q003")
+
+
+func _on_phase_changed(phase: String, _title: String, _subtitle: String) -> void:
+	if phase == "home_morning":
+		return
+	if _field.overlaps_body(player):
+		if phase == "morning_assembly":
+			GameState.morning_assembly_attended = true
+		elif phase == "afternoon_assembly":
+			GameState.afternoon_assembly_attended = true
+		else:
+			_on_assembly_area(player)
+	if _classroom.overlaps_body(player):
+		_on_classroom_area(player)
+	if _cafeteria.overlaps_body(player):
+		_on_cafeteria_area(player)
+	if phase == "go_home" and _home.overlaps_body(player):
+		_on_home_arrival(player)
+
+
+func _on_field_exited(body: Node3D) -> void:
+	if not _is_player(body):
+		return
+	match DailyScheduleManager.current_phase:
+		"morning_assembly":
+			GameState.morning_assembly_attended = false
+		"assembly_prep_afternoon", "afternoon_assembly":
+			GameState.afternoon_assembly_attended = false
 
 
 func _on_assembly_area(body: Node3D) -> void:
 	if not _is_player(body):
 		return
 	var mins := GameTimeManager.get_total_minutes_int()
-	if mins >= 400 and mins < 480:
-		if not GameState.morning_assembly_attended:
-			GameState.morning_assembly_attended = true
-			QuestManager.complete_quest("Q003", "Kamu hadir di barisan apel pagi!")
-			QuestManager.activate_quest("Q004")
-	elif mins >= 910 and mins < 960:
-		if not GameState.afternoon_assembly_attended:
-			GameState.afternoon_assembly_attended = true
-			QuestManager.complete_quest("Q010", "Kamu hadir di barisan apel sore!")
-			QuestManager.activate_quest("Q011")
+	if mins < 410:
+		QuestManager.complete_quest("Q003")
+	elif mins >= DailyScheduleManager.AFTERNOON_PREP and mins < DailyScheduleManager.DISMISSAL:
+		QuestManager.complete_quest("Q010")
+		if not DailyScheduleManager.has_afternoon_start():
+			GameState.afternoon_assembly_attended = QuestManager.get_status("Q011") == QuestManager.Status.ACTIVE
 
 
 func _on_classroom_area(body: Node3D) -> void:
 	if not _is_player(body):
 		return
 	var mins := GameTimeManager.get_total_minutes_int()
-	if mins >= 480 and mins < 615:
+	if mins >= 480 and mins < 615 and not GameState.class_sessions_visited[1]:
 		GameState.class_sessions_visited[1] = true
 		QuestManager.notification_requested.emit("Kelas X-1", "Kehadiran Sesi Pembelajaran I tercatat.", "info")
-	elif mins >= 660 and mins < 750:
+	elif mins >= 660 and mins < 750 and not GameState.class_sessions_visited[2]:
 		GameState.class_sessions_visited[2] = true
 		QuestManager.notification_requested.emit("Kelas X-1", "Kehadiran Sesi Pembelajaran II tercatat.", "info")
-	elif mins >= 795 and mins < 915:
+	elif mins >= 795 and mins < 915 and not GameState.class_sessions_visited[3]:
 		GameState.class_sessions_visited[3] = true
 		QuestManager.notification_requested.emit("Kelas X-1", "Kehadiran Sesi Pembelajaran III tercatat.", "info")
 
@@ -136,13 +166,12 @@ func _on_classroom_area(body: Node3D) -> void:
 func _on_cafeteria_area(body: Node3D) -> void:
 	if not _is_player(body):
 		return
-	if not GameState.cafeteria_visited:
-		GameState.cafeteria_visited = true
-		var mins := GameTimeManager.get_total_minutes_int()
-		if mins >= 615 and mins < 660:
-			QuestManager.complete_quest("Q006")
-		elif mins >= 750 and mins < 795:
-			QuestManager.complete_quest("Q008")
+	GameState.cafeteria_visited = true
+	var mins := GameTimeManager.get_total_minutes_int()
+	if mins >= 615 and mins < 660:
+		QuestManager.complete_quest("Q006")
+	elif mins >= 750 and mins < 795:
+		QuestManager.complete_quest("Q008")
 
 
 func _on_home_arrival(body: Node3D) -> void:
@@ -189,20 +218,15 @@ func _check_home_prep_done() -> void:
 		QuestManager.complete_quest("Q001", "Semua persiapan selesai! Segera berangkat ke sekolah.")
 
 
-func _on_assembly_interact(_actor: Node3D) -> void:
-	var mins := GameTimeManager.get_total_minutes_int()
-	if mins >= 405 and mins < 480:
-		GameState.morning_assembly_attended = true
-		QuestManager.complete_quest("Q003")
-		QuestManager.complete_quest("Q004", "Kehadiran apel pagi tercatat. Melanjutkan ke pukul 08:00.")
+func _on_assembly_interact(actor: Node3D) -> void:
+	if not _is_player(actor) or not _field.overlaps_body(player):
+		return
+	if DailyScheduleManager.current_phase == "morning_assembly" and GameState.morning_assembly_attended:
 		GameTimeManager.set_time(8, 0, true)
-	elif mins >= 910 and mins < 960:
-		GameState.afternoon_assembly_attended = true
-		QuestManager.complete_quest("Q010")
-		QuestManager.complete_quest("Q011", "Kehadiran apel sore tercatat. Melanjutkan ke pukul 16:00.")
+	elif GameState.afternoon_assembly_attended and QuestManager.get_status("Q011") == QuestManager.Status.ACTIVE:
 		GameTimeManager.set_time(16, 0, true)
 	else:
-		QuestManager.notification_requested.emit("Lapangan Apel", "Belum waktunya apel. Cek jadwal harian (Tab).", "info")
+		QuestManager.notification_requested.emit("Lapangan Apel", "Simulasi apel belum tersedia. Cek jadwal harian (Tab).", "info")
 
 
 func _on_class_interact(_actor: Node3D) -> void:
@@ -215,10 +239,10 @@ func _on_class_interact(_actor: Node3D) -> void:
 		GameState.class_sessions_visited[2] = true
 		QuestManager.complete_quest("Q007", "Sesi pembelajaran II selesai. Lanjut istirahat kedua (12:30).")
 		GameTimeManager.set_time(12, 30, true)
-	elif mins >= 795 and mins < 910:
+	elif mins >= 795 and mins < DailyScheduleManager.AFTERNOON_PREP:
 		GameState.class_sessions_visited[3] = true
-		QuestManager.complete_quest("Q009", "Sesi pembelajaran III selesai. Kumpul apel sore (15:10).")
-		GameTimeManager.set_time(15, 10, true)
+		QuestManager.complete_quest("Q009", "Sesi pembelajaran III selesai. Kumpul apel sore (15:15).")
+		GameTimeManager.set_time(15, 15, true)
 	else:
 		QuestManager.notification_requested.emit("Kelas X-1", "Ruang belajar bersih dan rapi sesuai budaya 5R.", "info")
 

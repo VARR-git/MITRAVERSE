@@ -1,5 +1,5 @@
 extends Node
-## Headless builder for MITRA: A Day in My Life (Phase 1).
+## Headless builder for MITRAVERSE (Phase 1).
 ## Run with: godot --headless --path . res://tools/run_builder.tscn
 ## Creates real modular .tscn scenes with GLB models, PBR textures, collisions,
 ## NavigationRegion3D, lighting, zones, interactables, NPCs, HUD, and verification cameras.
@@ -14,12 +14,12 @@ func _ready() -> void:
 
 
 func _build_all() -> void:
-	print("=== MITRA World Builder Starting ===")
+	print("=== MITRAVERSE World Builder Starting ===")
 	_build_player_scene()
 	_build_npc_scene()
 	_build_main_menu_scene()
 	_build_game_world_scene()
-	print("=== MITRA World Builder Complete ===")
+	print("=== MITRAVERSE World Builder Complete ===")
 	get_tree().quit(0)
 
 
@@ -475,7 +475,8 @@ func _build_game_world_scene() -> void:
 	var nav_mesh := NavigationMesh.new()
 	nav_mesh.agent_radius = 0.34
 	nav_mesh.agent_height = 1.7
-	nav_mesh.agent_max_climb = 0.45
+	nav_mesh.cell_height = 0.08
+	nav_mesh.agent_max_climb = 0.18
 	nav_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nav_region.navigation_mesh = nav_mesh
 	root.add_child(nav_region)
@@ -531,7 +532,7 @@ func _build_game_world_scene() -> void:
 
 	# --- DETECTION ZONES ---
 	var zones := _add_group(root, root, "Zones")
-	_add_zone(zones, root, "SchoolArrivalArea", Vector3(44, 6, 62), Vector3(0, 2.5, -16))
+	_add_zone(zones, root, "SchoolArrivalArea", Vector3(11, 4, 4), Vector3(2, 1.5, 14))
 	_add_zone(zones, root, "AssemblyArea", Vector3(16, 4, 20), Vector3(-2.0, 1.5, -15.0))
 	_add_zone(zones, root, "ClassroomArea", Vector3(9.5, 4, 10.5), Vector3(-22.5, 1.5, -24.5))
 	_add_zone(zones, root, "CafeteriaArea", Vector3(12, 4, 18), Vector3(20.5, 1.5, -14.0))
@@ -650,18 +651,18 @@ func _build_player_house(parent: Node3D, own: Node, m_wall: Material, m_roof: Ma
 	bed_light.name = "BedroomLampLight"
 	bed_light.position = Vector3(-14.8, 2.6, 55.0)
 	bed_light.light_color = Color(1.0, 0.88, 0.65)
-	bed_light.light_energy = 1.6
-	bed_light.omni_range = 7.5
-	bed_light.add_to_group("night_lights")
+	bed_light.light_energy = 0.9
+	bed_light.omni_range = 5.0
+	bed_light.add_to_group("night_lights", true)
 	h.add_child(bed_light)
 	bed_light.owner = own
 	var porch_light := OmniLight3D.new()
 	porch_light.name = "PorchLight"
 	porch_light.position = Vector3(-11.0, 2.6, 47.6)
 	porch_light.light_color = Color(1.0, 0.86, 0.60)
-	porch_light.light_energy = 1.4
-	porch_light.omni_range = 8.0
-	porch_light.add_to_group("night_lights")
+	porch_light.light_energy = 0.9
+	porch_light.omni_range = 6.0
+	porch_light.add_to_group("night_lights", true)
 	h.add_child(porch_light)
 	porch_light.owner = own
 	_add_box(h, own, "PorchBulb", Vector3(0.22, 0.12, 0.22), Vector3(-11.0, 2.78, 47.6), m_lamp, false)
@@ -969,7 +970,7 @@ func _build_environment_dressing(parent: Node3D, own: Node, m_lamp: Material) ->
 		ol.light_color = Color(1.0, 0.86, 0.58)
 		ol.light_energy = 1.8
 		ol.omni_range = 12.0
-		ol.add_to_group("night_lights")
+		ol.add_to_group("night_lights", true)
 		d.add_child(ol)
 		ol.owner = own
 

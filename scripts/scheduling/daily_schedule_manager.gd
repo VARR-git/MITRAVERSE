@@ -10,7 +10,11 @@ signal afternoon_assembly_started()
 signal afternoon_assembly_ended()
 signal school_dismissed()
 
-@export var afternoon_assembly_start_minutes: int = 915 # 15:15 (prep begins 15:10)
+const AFTERNOON_PREP := 915
+const DISMISSAL := 960
+
+## Zero leaves the official start unspecified; the field activity is available during preparation.
+@export var afternoon_assembly_start_minutes: int = 0
 
 var current_phase: String = "home_morning"
 var current_phase_title: String = "Persiapan di Rumah"
@@ -32,10 +36,13 @@ func build_schedule() -> void:
 		{"id": "learning_2",          "time": 660, "title": "Sesi Pembelajaran II"},
 		{"id": "break_2",             "time": 750, "title": "Istirahat Kedua"},
 		{"id": "learning_3",          "time": 795, "title": "Sesi Pembelajaran III"},
-		{"id": "afternoon_prep",      "time": 910, "title": "Persiapan Apel Sore"},
-		{"id": "afternoon_assembly",  "time": afternoon_assembly_start_minutes, "title": "Apel Sore"},
-		{"id": "go_home",             "time": 960, "title": "Pulang ke Rumah"},
+		{"id": "afternoon_prep",      "time": AFTERNOON_PREP, "title": "Persiapan Apel Sore"},
 	]
+	if afternoon_assembly_start_minutes > AFTERNOON_PREP and afternoon_assembly_start_minutes < DISMISSAL:
+		schedule_entries.append({"id": "afternoon_assembly", "time": afternoon_assembly_start_minutes, "title": "Apel Sore"})
+	schedule_entries.append({"id": "go_home", "time": DISMISSAL, "title": "Pulang ke Rumah"})
+	QuestManager.quests["Q010"]["deadline"] = afternoon_assembly_start_minutes if has_afternoon_start() else DISMISSAL
+	QuestManager.quests["Q011"]["start"] = afternoon_assembly_start_minutes if has_afternoon_start() else AFTERNOON_PREP
 	GameTimeManager.set_scheduled_events(schedule_entries)
 
 
@@ -48,20 +55,17 @@ func reset_schedule() -> void:
 	schedule_phase_changed.emit("home_morning", current_phase_title, "Persiapkan diri dan berangkat ke sekolah.")
 
 
-func _on_event_triggered(event_id: String, minutes: int) -> void:
-	match event_id:
-		"home_start":
-			current_phase = "home_morning"
-			current_phase_title = "Persiapan di Rumah"
-			QuestManager.activate_quest("Q001")
-			QuestManager.activate_quest("Q002")
-			schedule_phase_changed.emit(current_phase, current_phase_title, "Persiapkan diri dan berangkat ke sekolah.")
+func has_afternoon_start() -> bool:
+	return afternoon_assembly_start_minutes > AFTERNOON_PREP and afternoon_assembly_start_minutes < DISMISSAL
 
+
+func _on_event_triggered(event_id: String, _minutes: int) -> void:
+	match event_id:
 		"school_deadline": # 06:45
 			current_phase = "assembly_prep_morning"
 			current_phase_title = "Persiapan Apel Pagi"
 			if QuestManager.get_status("Q001") == QuestManager.Status.ACTIVE:
-				QuestManager.complete_quest("Q001", "Waktunya berangkat mengikuti apel pagi.")
+				QuestManager.miss_quest("Q001")
 			if GameState.school_arrival_minutes < 0:
 				QuestManager.miss_quest("Q002", "Waktu 06:45 telah tiba. Segera menuju sekolah untuk mengikuti apel.")
 			AudioManager.play_sfx("assembly_chime", -4.0)
@@ -108,7 +112,7 @@ func _on_event_triggered(event_id: String, minutes: int) -> void:
 			current_phase_title = "Sesi Pembelajaran II"
 			AudioManager.play_sfx("school_bell", -4.0)
 			if QuestManager.get_status("Q006") == QuestManager.Status.ACTIVE:
-				QuestManager.complete_quest("Q006", "Istirahat selesai. Kembali ke kelas.")
+				QuestManager.miss_quest("Q006")
 			QuestManager.activate_quest("Q007")
 			QuestManager.notification_requested.emit("Jadwal", "Istirahat selesai. Kembali ke kelas.", "info")
 			schedule_phase_changed.emit(current_phase, current_phase_title, "Istirahat selesai. Kembali ke kelas.")
@@ -130,12 +134,12 @@ func _on_event_triggered(event_id: String, minutes: int) -> void:
 			current_phase_title = "Sesi Pembelajaran III"
 			AudioManager.play_sfx("school_bell", -4.0)
 			if QuestManager.get_status("Q008") == QuestManager.Status.ACTIVE:
-				QuestManager.complete_quest("Q008", "Istirahat selesai. Kembali ke kelas.")
+				QuestManager.miss_quest("Q008")
 			QuestManager.activate_quest("Q009")
 			QuestManager.notification_requested.emit("Jadwal", "Istirahat selesai. Kembali ke kelas.", "info")
 			schedule_phase_changed.emit(current_phase, current_phase_title, "Istirahat selesai. Kembali ke kelas.")
 
-		"afternoon_prep": # 15:10 — students gather from classrooms
+		"afternoon_prep":
 			current_phase = "assembly_prep_afternoon"
 			current_phase_title = "Persiapan Apel Sore"
 			AudioManager.play_sfx("assembly_chime", -4.0)
@@ -145,9 +149,11 @@ func _on_event_triggered(event_id: String, minutes: int) -> void:
 				QuestManager.miss_quest("Q009")
 			QuestManager.activate_quest("Q010")
 			afternoon_assembly_prep_started.emit()
-			schedule_phase_changed.emit(current_phase, current_phase_title, "Mulai berkumpul di lapangan untuk apel sore (15:10).")
+			if not has_afternoon_start():
+				QuestManager.activate_quest("Q011")
+			schedule_phase_changed.emit(current_phase, current_phase_title, "Berkumpul di lapangan untuk apel sore.")
 
-		"afternoon_assembly": # 15:15 — assembly begins once gathered
+		"afternoon_assembly":
 			current_phase = "afternoon_assembly"
 			current_phase_title = "Apel Sore"
 			AudioManager.play_sfx("school_bell", -4.0)
@@ -155,12 +161,13 @@ func _on_event_triggered(event_id: String, minutes: int) -> void:
 				QuestManager.miss_quest("Q010")
 			QuestManager.activate_quest("Q011")
 			afternoon_assembly_started.emit()
-			schedule_phase_changed.emit(current_phase, current_phase_title, "Mengikuti apel sore di lapangan (15:15–16:00).")
+			schedule_phase_changed.emit(current_phase, current_phase_title, "Ikuti apel sore di lapangan hingga pukul 16:00.")
 
 		"go_home": # 16:00
 			current_phase = "go_home"
 			current_phase_title = "Pulang ke Rumah"
 			AudioManager.play_sfx("school_bell", -4.0)
+			QuestManager.miss_quest("Q010")
 			if GameState.afternoon_assembly_attended:
 				QuestManager.complete_quest("Q011", "Apel sore selesai.")
 			else:
