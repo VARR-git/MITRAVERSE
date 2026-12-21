@@ -10,7 +10,7 @@ Jalani satu hari sekolah sebagai siswa SMK: bersiap di rumah, tiba di gerbang se
 [![Bahasa](https://img.shields.io/badge/Bahasa-Indonesia-D52B1E)](#alur-harian)
 [![Offline](https://img.shields.io/badge/Runtime-100%25%20Offline-2EA44F)](#fitur-utama)
 [![Phase](https://img.shields.io/badge/Tahap-Phase%201.5-6F42C1)](#status-proyek)
-[![Tests](https://img.shields.io/badge/Tests-48%20lulus-2EA44F)](#pengujian)
+[![Tests](https://img.shields.io/badge/Tests-54%20lulus-2EA44F)](#pengujian)
 
 <img src="docs/screenshots/06-courtyard.png" alt="Lapangan apel dan gedung SMK Mitra Industri MM2100 di MITRAVERSE" width="88%">
 
@@ -50,6 +50,8 @@ Proyek ini adalah kelanjutan Phase 1 yang telah diaudit, diperbaiki, dan dipoles
 - **NPC terjadwal** — siswa, guru, dan staf berpindah tujuan mengikuti fase hari dan tiba melalui navigasi fisik, bukan teleportasi.
 - **Interaksi dan kehadiran berbasis aksi** — persiapan, istirahat, dan apel pagi/sore diperoleh melalui interaksi atau kehadiran nyata di zona terkait.
 - **Antarmuka lengkap** — menu utama, HUD dengan penanda tujuan dan tenggat, jadwal harian, menu jeda, pengaturan, notifikasi, dan laporan harian.
+- **Langit berawan** — awan prosedural bergerak perlahan dan warnanya mengikuti waktu dalam game, dari fajar hingga sore, tanpa aset atau koneksi eksternal.
+- **Batas peta tak terlihat** — tembok collision di keempat ujung peta menahan pemain di dalam area bermain.
 - **100% offline** — seluruh konten, tekstur, model, dan audio dimuat dari proyek; tidak ada API LLM, chatbot, atau layanan eksternal saat runtime.
 - **Aset prosedural** — karakter, furnitur, tekstur, dan suara dihasilkan oleh skrip di `tools/` tanpa aset berhak cipta pihak ketiga.
 
@@ -132,8 +134,9 @@ python tools/generate_props_and_vehicles.py
 
 Hasil terakhir yang tercatat di [TEST_REPORT.md](docs/TEST_REPORT.md):
 
-- **48 lulus, 0 gagal**, exit 0 tanpa error atau kebocoran yang dilaporkan.
+- **54 lulus, 0 gagal**, exit 0 tanpa error atau kebocoran yang dilaporkan.
 - Mencakup dua kemungkinan akhir hari, ketepatan waktu gerbang (06.44 dan tepat 06.45), collision gerbang dan tiang, lompat/mendarat, jeda jam, kehadiran apel pagi dan sore, kedua istirahat, serta restart hari.
+- Pemeriksaan tambahan memastikan langit memakai shader awan yang mengikuti waktu dan keempat tembok batas peta menahan pemain yang berlari ke arah luar.
 - Verifikasi rute opsional memastikan seluruh **22 agen siswa/guru terjadwal** tiba di tujuan pada sembilan fase hari.
 - Probe terpisah memuat **98 resource, 0 gagal**.
 

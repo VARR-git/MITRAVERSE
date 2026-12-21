@@ -203,6 +203,7 @@ func _run_all() -> void:
 	GameTimeManager.set_time(16, 0)
 	_check("Leaving and returning late forfeits configured afternoon attendance", QuestManager.get_status("Q011") == QuestManager.Status.MISSED)
 	DailyScheduleManager.afternoon_assembly_start_minutes = 0
+	await _verify_map_features(world)
 	if "--verify-navigation" in OS.get_cmdline_user_args():
 		await _verify_navigation(world)
 	AudioManager.stop_ambience()
@@ -214,6 +215,41 @@ func _run_all() -> void:
 		await get_tree().process_frame
 	print("=== SUMMARY: %d PASSED, %d FAILED ===" % [passed, failed])
 	get_tree().quit(0 if failed == 0 else 1)
+
+
+func _verify_map_features(world: GameWorldController) -> void:
+	world.start_new_day()
+	GameTimeManager.pause_time()
+	GameTimeManager.set_time(12, 0)
+	await get_tree().process_frame
+	var sky_mat := world.get_node("WorldEnvironment").environment.sky.sky_material as ShaderMaterial
+	_check("Sky uses the procedural cloud shader", sky_mat != null and sky_mat.shader != null and sky_mat.shader.resource_path == "res://shaders/sky_clouds.gdshader")
+	_check("Cloud colour follows the time of day", sky_mat != null and (sky_mat.get_shader_parameter("cloud_color") as Color).is_equal_approx(Color(1.0, 0.99, 0.97)))
+
+	# Each side starts 5 m inside its wall and runs outward for 1.5 s.
+	for side in [
+		["east", Vector3(83, 0.25, 0), -90.0, true, 1.0, 88.0],
+		["west", Vector3(-83, 0.25, 0), 90.0, true, -1.0, -88.0],
+		["south", Vector3(0, 0.25, 93), 180.0, false, 1.0, 98.0],
+		["north", Vector3(0, 0.25, -93), 0.0, false, -1.0, -98.0],
+	]:
+		world.player.teleport_to(side[1], side[2])
+		await get_tree().physics_frame
+		var start: Vector3 = world.player.global_position
+		Input.action_press("move_forward")
+		Input.action_press("sprint")
+		for i in range(90):
+			await get_tree().physics_frame
+		Input.action_release("move_forward")
+		Input.action_release("sprint")
+		var pos: Vector3 = world.player.global_position
+		var start_axis: float = start.x if side[3] else start.z
+		var end_axis: float = pos.x if side[3] else pos.z
+		var outward: float = side[4]
+		var limit: float = side[5]
+		_check("Invisible %s map boundary stops the player" % side[0],
+			(end_axis - start_axis) * outward > 1.5 and (limit - end_axis) * outward >= 0.25 and world.player.is_on_floor(),
+			"start=%.2f end=%.2f limit=%.2f" % [start_axis, end_axis, limit])
 
 
 func _verify_navigation(world: GameWorldController) -> void:

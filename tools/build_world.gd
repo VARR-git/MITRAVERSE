@@ -436,9 +436,8 @@ func _build_game_world_scene() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	var psky := ProceduralSkyMaterial.new()
-	psky.sky_top_color = Color(0.28, 0.56, 0.88)
-	psky.sky_horizon_color = Color(0.72, 0.84, 0.94)
+	var psky := ShaderMaterial.new()
+	psky.shader = load("res://shaders/sky_clouds.gdshader")
 	sky.sky_material = psky
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -447,6 +446,7 @@ func _build_game_world_scene() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.76, 0.86, 0.95)
 	env.fog_density = 0.0024
+	env.fog_sky_affect = 0.0
 	we.environment = env
 	root.add_child(we)
 	we.owner = root
@@ -529,6 +529,27 @@ func _build_game_world_scene() -> void:
 
 	# --- PROPS, VEHICLES & VEGETATION ---
 	_build_environment_dressing(world_grp, root, m_lamp_glow)
+
+	# Invisible map-edge walls; the base plane spans x -90..90 and z -100..100.
+	var bounds := StaticBody3D.new()
+	bounds.name = "MapBoundaries"
+	bounds.collision_mask = 0
+	root.add_child(bounds)
+	bounds.owner = root
+	for spec in [
+		["BoundaryEast", Vector3(2, 30, 204), Vector3(89, 14, 0)],
+		["BoundaryWest", Vector3(2, 30, 204), Vector3(-89, 14, 0)],
+		["BoundarySouth", Vector3(180, 30, 2), Vector3(0, 14, 99)],
+		["BoundaryNorth", Vector3(180, 30, 2), Vector3(0, 14, -99)],
+	]:
+		var cs := CollisionShape3D.new()
+		cs.name = spec[0]
+		cs.position = spec[2]
+		var shape := BoxShape3D.new()
+		shape.size = spec[1]
+		cs.shape = shape
+		bounds.add_child(cs)
+		cs.owner = root
 
 	# --- DETECTION ZONES ---
 	var zones := _add_group(root, root, "Zones")
