@@ -44,6 +44,8 @@ var _worn_backpack_surfaces: Array = [] # [MeshInstance3D, surface_index] pairs 
 var _desk_backpack: Node3D = null
 var _backpacks_on_back: bool = true
 var _hidden_surface_material: StandardMaterial3D = null
+var _march_in_place: bool = false
+var _speech_loop: bool = false
 
 @onready var model_pivot: Node3D = $ModelPivot
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
@@ -144,6 +146,30 @@ func is_backpack_at_desk() -> bool:
 	return _desk_backpack != null and _desk_backpack.visible
 
 
+func set_marching_in_place(active: bool) -> void:
+	_march_in_place = active
+	if state == BehaviorState.ASSEMBLY_STANDING:
+		_update_animation()
+
+
+func is_marching_in_place() -> bool:
+	return _march_in_place
+
+
+func set_podium_speaking(enabled: bool) -> void:
+	_speech_loop = enabled
+	if enabled:
+		_current_anim = ""
+		_play_anim("greet")
+	elif _current_anim == "greet":
+		_current_anim = ""
+		_play_anim("idle")
+
+
+func is_podium_speaking() -> bool:
+	return _speech_loop
+
+
 func _find_anim(node: Node) -> void:
 	for c in node.get_children():
 		if c is AnimationPlayer:
@@ -155,6 +181,7 @@ func _find_anim(node: Node) -> void:
 func navigate_path(points: Array[Vector3], moving_state: int, arrival_state: int, facing_yaw_rad: float = 0.0, speed_override: float = -1.0, seat_position: Vector3 = Vector3.INF) -> void:
 	if points.is_empty():
 		return
+	_speech_loop = false
 	if speed_override > 0.0:
 		move_speed = speed_override
 		if nav_agent:
@@ -179,6 +206,7 @@ func navigate_to(dest: Vector3, moving_state: int, arrival_state: int, facing_ya
 
 func snap_to(pos: Vector3, arrival_state: int, facing_yaw_rad: float = 0.0) -> void:
 	has_target = false
+	_speech_loop = false
 	_waypoints.clear()
 	global_position = pos
 	velocity = Vector3.ZERO
@@ -224,8 +252,9 @@ func _physics_process(delta: float) -> void:
 				if state == BehaviorState.SITTING:
 					# Keep the collider on the walkable floor; align the sitting rig to the furniture.
 					_move_model_to(to_local(_seat_position))
-					if npc_role == "student" and _backpacks_on_back:
-						drop_backpack_at(_seat_position)
+				if npc_role == "student" and _backpacks_on_back \
+						and desk_seat.is_finite() and _seat_position.distance_to(desk_seat) < 0.1:
+					drop_backpack_at(_seat_position)
 				elif state == BehaviorState.CHATTING:
 					_chat_timer = randf_range(0.15, 0.8)
 					_play_anim("idle")
@@ -282,21 +311,29 @@ func _move_model_to(offset: Vector3) -> void:
 
 
 func _on_animation_finished(anim_name: StringName) -> void:
-	if anim_name == &"greet" and state == BehaviorState.CHATTING:
+	if anim_name == &"greet" and _speech_loop:
+		_current_anim = ""
+		_play_anim("greet")
+	elif anim_name == &"greet" and state == BehaviorState.CHATTING:
 		_play_anim("idle")
 
 
 func _update_animation() -> void:
 	var movement := get_real_velocity()
 	var spd := Vector2(movement.x, movement.z).length() if has_target else 0.0
-	if spd > 4.2:
+	if _speech_loop and spd <= 0.25:
+		_play_anim("greet")
+	elif spd > 4.2:
 		_play_anim("jog")
 	elif spd > 0.25:
 		_play_anim("walk")
 	else:
 		match state:
 			BehaviorState.ASSEMBLY_STANDING:
-				_play_anim("assembly_stand")
+				if _march_in_place and npc_role == "student":
+					_play_anim("walk")
+				else:
+					_play_anim("assembly_stand")
 			BehaviorState.SITTING:
 				_play_anim("sit")
 			BehaviorState.CHATTING:

@@ -572,7 +572,7 @@ func _build_game_world_scene() -> void:
 	_add_interactable(ints, root, "WardrobeInteract", "Ganti Seragam Sekolah", 2.0, Vector3(-15.6, 1.0, 53.2))
 	_add_interactable(ints, root, "BackpackInteract", "Siapkan Tas Sekolah", 1.9, Vector3(-12.4, 1.0, 54.0))
 	_add_interactable(ints, root, "FrontDoorInteract", "Keluar Rumah / Berangkat", 2.1, Vector3(-11.0, 1.0, 48.6))
-	_add_interactable(ints, root, "AssemblySkipInteract", "Ikuti & Catat Kehadiran Apel", 2.6, Vector3(-8.2, 1.0, -15.0))
+	_add_interactable(ints, root, "AssemblySkipInteract", "Ikuti & Catat Kehadiran Apel", 1.5, Vector3(4.6, 1.0, -19.5))
 	_add_interactable(ints, root, "ClassDeskInteract", "Ikuti Sesi Pembelajaran (Kelas X-1)", 2.4, Vector3(-21.0, 1.0, -24.5))
 	_add_interactable(ints, root, "CafeteriaCounterInteract", "Pesan Makanan / Istirahat di Kantin", 2.8, Vector3(22.5, 1.0, -14.0))
 

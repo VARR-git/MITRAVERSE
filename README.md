@@ -10,7 +10,7 @@ Jalani satu hari sekolah sebagai siswa SMK: bersiap di rumah, tiba di gerbang se
 [![Bahasa](https://img.shields.io/badge/Bahasa-Indonesia-D52B1E)](#alur-harian)
 [![Offline](https://img.shields.io/badge/Runtime-100%25%20Offline-2EA44F)](#fitur-utama)
 [![Phase](https://img.shields.io/badge/Tahap-Phase%201.5-6F42C1)](#status-proyek)
-[![Tests](https://img.shields.io/badge/Tests-54%20lulus-2EA44F)](#pengujian)
+[![Tests](https://img.shields.io/badge/Tests-93%20lulus-2EA44F)](#pengujian)
 
 <img src="docs/screenshots/06-courtyard.png" alt="Lapangan apel dan gedung SMK Mitra Industri MM2100 di MITRAVERSE" width="88%">
 
@@ -50,7 +50,8 @@ Proyek ini adalah kelanjutan Phase 1 yang telah diaudit, diperbaiki, dan dipoles
 - **NPC terjadwal** — siswa, guru, dan staf berpindah tujuan mengikuti fase hari dan tiba melalui navigasi fisik, bukan teleportasi.
 - **Jalur hijau satu arah** — jalur pejalan kaki bergaris tepi kuning dan panah mengelilingi tepi lapangan; NPC mengikuti jalur ini menuju kelas, kantin, dan gerbang. Siswa membawa tas saat berangkat, menaruhnya di meja kelas, lalu mengambilnya sebelum pulang.
 - **Lalu lintas jalan depan** — empat mobil melintas dua arah di jalan raya depan sekolah.
-- **Interaksi dan kehadiran berbasis aksi** — persiapan, istirahat, dan apel pagi/sore diperoleh melalui interaksi atau kehadiran nyata di zona terkait.
+- **Gerakan 15 Menit - Matematika** — di Kelas X-1 selalu tersedia satu meja dan kursi kosong untuk pemain. Pada Sesi Pembelajaran I (08.00–10.15), interaksi di meja tersebut mengubah kamera ke sudut pandang orang pertama dan menampilkan lembar kerja 10 soal hitung dasar (penjumlahan, pengurangan, perkalian, pembagian). Setelah semua dijawab dan tombol **Selesai** ditekan, lembar menampilkan jumlah benar, salah, nilai, dan pembahasan, lalu jam melompat ke Istirahat Pertama (10.15).
+- **Interaksi dan kehadiran berbasis aksi** - persiapan, istirahat, dan apel pagi/sore diperoleh melalui interaksi atau kehadiran nyata di zona terkait. Saat peserta berkumpul (06.45 dan 15.15), lagu Mars SMK Bisa SMK Hebat diputar dan berhenti setelah pemain berinteraksi apel. Siswa yang sudah tiba di lapangan berbaris sambil jalan di tempat hingga pemain berinteraksi apel. Barisan apel menyisakan satu tempat kosong untuk pemain, dan interaksi apel berada di dalam barisan tersebut. Setelah interaksi apel pagi, tampil sinematik sudut pandang drone dan siswa yang memperlihatkan pembina apel beramanat di mimbar, lalu jam langsung melompat ke Sesi Pembelajaran I pukul 08.00.
 - **Antarmuka lengkap** — menu utama, HUD dengan penanda tujuan dan tenggat, jadwal harian, menu jeda, pengaturan, notifikasi, dan laporan harian.
 - **Langit berawan** — awan prosedural bergerak perlahan dan warnanya mengikuti waktu dalam game, dari fajar hingga sore, tanpa aset atau koneksi eksternal.
 - **Batas peta tak terlihat** — tembok collision di keempat ujung peta menahan pemain di dalam area bermain.
@@ -65,7 +66,7 @@ Proyek ini adalah kelanjutan Phase 1 yang telah diaudit, diperbaiki, dan dipoles
 | Sebelum 06.45 | Tiba di area gerbang sekolah | Q002 — Tiba di sekolah sebelum 06.45 |
 | 06.45–06.50 | Persiapan apel pagi di lapangan | Q003 — Bersiap apel pagi |
 | 06.50–08.00 | Apel pagi berlangsung | Q004 — Mengikuti apel pagi |
-| 08.00–10.15 | Sesi pembelajaran I | Q005 — Kegiatan pembelajaran sesi pertama |
+| 08.00–10.15 | Sesi pembelajaran I — Gerakan 15 Menit - Matematika di meja kosong Kelas X-1 | Q005 — Kegiatan pembelajaran sesi pertama |
 | 10.15–11.00 | Istirahat pertama | Q006 — Istirahat pertama |
 | 11.00–12.30 | Sesi pembelajaran II | Q007 — Kegiatan pembelajaran sesi kedua |
 | 12.30–13.15 | Istirahat kedua | Q008 — Istirahat kedua |
@@ -138,9 +139,9 @@ Walkway model has its own generator: `godot --headless --path . --script res://t
 
 Hasil terakhir yang tercatat di [TEST_REPORT.md](docs/TEST_REPORT.md):
 
-- **71 lulus, 0 gagal**, exit 0 (masih ada peringatan kebocoran resource saat keluar dari mode headless yang sudah tercatat di known issues).
+- **93 lulus, 0 gagal**, exit 0 (masih ada peringatan kebocoran resource saat keluar dari mode headless yang sudah tercatat di known issues).
 - Mencakup dua kemungkinan akhir hari, ketepatan waktu gerbang (06.44 dan tepat 06.45), collision gerbang dan tiang, lompat/mendarat, jeda jam, kehadiran apel pagi dan sore, kedua istirahat, serta restart hari.
-- Pemeriksaan tambahan memastikan langit memakai shader awan yang mengikuti waktu, keempat tembok batas peta menahan pemain yang berlari ke arah luar, jalur hijau dan rute NPC di atasnya, tas siswa jatuh-di-meja/diambil-kembali, dan lalu lintas dua arah jalan depan.
+- Pemeriksaan tambahan memastikan interaksi apel pagi tetap mencatat kehadiran dan berakhir di Sesi Pembelajaran I pukul 08.00 meski pemain masuk kembali ke lapangan setelah 06.50, siswa berjalan di tempat setelah tiba di lapangan hingga interaksi apel, sinematik drone/sudut pandang siswa menampilkan pembina apel di mimbar lalu melompat ke Sesi Pembelajaran I, lagu Mars SMK Bisa SMK Hebat mulai diputar saat kumpul apel pagi (06.45) dan sore (15.15) lalu berhenti setelah interaksi apel, barisan menyediakan slot kosong ke-17 untuk pemain dengan titik interaksi di dalam barisan, lembar kerja matematika Kelas X-1 (meja kosong, kamera orang pertama, 10 soal, tombol Selesai, koreksi nilai, lompatan jam ke 10.15), langit memakai shader awan yang mengikuti waktu, keempat tembok batas peta menahan pemain yang berlari ke arah luar, jalur hijau dan rute NPC di atasnya, tas siswa jatuh-di-meja/diambil-kembali, dan lalu lintas dua arah jalan depan.
 - Verifikasi rute opsional memastikan seluruh **22 agen siswa/guru terjadwal** tiba di tujuan pada sembilan fase hari.
 - Probe terpisah memuat **98 resource, 0 gagal**.
 

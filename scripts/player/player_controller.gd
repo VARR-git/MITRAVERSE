@@ -22,6 +22,7 @@ var _action_anim_timer: float = 0.0
 var _step_timer: float = 0.0
 var _current_anim: String = ""
 var _current_interactable: InteractableArea = null
+var _seated: bool = false
 
 @onready var model_pivot: Node3D = $ModelPivot
 @onready var camera_pivot: Node3D = $CameraPivot
@@ -79,6 +80,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _seated:
+		return
 	# Gravity
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
@@ -162,7 +165,31 @@ func _play_anim(anim_name: String) -> void:
 		_anim_player.play(anim_name, 0.16)
 
 
+func sit_at(pos: Vector3, yaw_deg: float = 0.0) -> void:
+	_seated = true
+	controls_enabled = false
+	velocity = Vector3.ZERO
+	global_position = pos
+	model_pivot.rotation.y = deg_to_rad(yaw_deg)
+	camera_pivot.rotation.y = model_pivot.rotation.y
+	spring_arm.rotation.x = deg_to_rad(14.0)
+	_action_anim_timer = 0.0
+	_step_timer = 0.12
+	_current_interactable = null
+	interaction_target_changed.emit("")
+	_current_anim = ""
+	_play_anim("sit")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func stand_up(pos: Vector3, yaw_deg: float = 0.0) -> void:
+	_seated = false
+	teleport_to(pos, yaw_deg)
+	set_controls_active(true)
+
+
 func teleport_to(pos: Vector3, yaw_deg: float = 0.0) -> void:
+	_seated = false
 	global_position = pos
 	velocity = Vector3.ZERO
 	model_pivot.rotation.y = deg_to_rad(yaw_deg)

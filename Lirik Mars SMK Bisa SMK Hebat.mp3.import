@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cwftgk4jvls5l"
+path="res://.godot/imported/Lirik Mars SMK Bisa SMK Hebat.mp3-9ccda903989d30a6efcf26fac617bfd7.mp3str"
+
+[deps]
+
+source_file="res://Lirik Mars SMK Bisa SMK Hebat.mp3"
+dest_files=["res://.godot/imported/Lirik Mars SMK Bisa SMK Hebat.mp3-9ccda903989d30a6efcf26fac617bfd7.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

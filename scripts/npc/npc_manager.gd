@@ -42,6 +42,10 @@ const WALK_SOUTH_Z := 2.2
 const WALK_NORTH_Z := -35.0
 const WALK_Y := 0.12
 const WALK_ENTRY := Vector3(2.0, 0.12, 2.2)
+# Reserved empty formation spot for the player (end of the front student row).
+const PLAYER_ASSEMBLY_SLOT := Vector3(4.6, 0.10, -19.5)
+# Teacher 0 stands at the podium as the assembly leader (pembina apel).
+const PEMBINA_ASSEMBLY_SLOT := Vector3(-9.35, 0.10, -14.95)
 # Stagger departures so travel time brings small groups through the gate.
 const STUDENT_DEPARTURES := [330, 335, 339, 336, 336, 347, 351, 351, 358, 363, 363, 369, 368, 372, 368, 371]
 
@@ -73,10 +77,14 @@ func _build_slots() -> void:
 	for row in range(4):
 		for col in range(4):
 			assembly_slots.append(Vector3(-3.8 + col * 2.1, 0.10, -19.5 + row * 2.2))
+	# 17th slot stays empty for the player.
+	assembly_slots.append(PLAYER_ASSEMBLY_SLOT)
 
 	# 6 Teacher assembly slots neatly facing students (East, -90 deg)
 	for i in range(6):
 		teacher_assembly_slots.append(Vector3(-8.4 + (i / 3) * 1.3, 0.10, -18.5 + (i % 3) * 2.6))
+	# Teacher 0 acts as the assembly leader (pembina apel) beside the podium.
+	teacher_assembly_slots[0] = PEMBINA_ASSEMBLY_SLOT
 
 	# 16 Classroom seats (clear of desks, facing North = 0 deg toward whiteboard!)
 	# Students 0..5 -> 6 chairs inside Kelas X-1 (matching Desk_0..5 exactly!)
@@ -93,6 +101,9 @@ func _build_slots() -> void:
 		classroom_slots.append({"pos": Vector3(-25.0 + i * 2.0, 0.16, -34.0), "room": 1, "yaw": 0.0})
 	for i in range(3):
 		classroom_slots.append({"pos": Vector3(-25.0 + i * 2.0, 0.16, -37.5), "room": 1, "yaw": 0.0})
+
+	# Desk 5 / Chair 5 is reserved for the player's math worksheet; student 5 stands at the rear aisle.
+	classroom_slots[5] = {"pos": Vector3(-19.4, 0.16, -21.6), "room": 0, "yaw": 0.0, "stand": true}
 
 	for i in range(16):
 		_student_rooms.append(classroom_slots[i]["room"])
@@ -221,6 +232,34 @@ func _walkway_to_gate(from_pos: Vector3) -> Array[Vector3]:
 	return pts
 
 
+func _classroom_arrival_state(slot: Dictionary) -> int:
+	return NPCController.BehaviorState.IDLE if slot.get("stand", false) else NPCController.BehaviorState.SITTING
+
+
+func set_students_marching(active: bool) -> void:
+	for student in students:
+		student.set_marching_in_place(active)
+
+
+func place_pembina_at_podium() -> void:
+	if teachers.is_empty():
+		return
+	teachers[0].snap_to(PEMBINA_ASSEMBLY_SLOT, NPCController.BehaviorState.ASSEMBLY_STANDING, deg_to_rad(-90.0))
+
+
+func set_pembina_speaking(enabled: bool) -> void:
+	if not teachers.is_empty():
+		teachers[0].set_podium_speaking(enabled)
+
+
+func is_pembina_speaking() -> bool:
+	return not teachers.is_empty() and teachers[0].is_podium_speaking()
+
+
+func is_students_marching() -> bool:
+	return not students.is_empty() and students[0].is_marching_in_place()
+
+
 func _path_to_classroom(i: int, from_pos: Vector3) -> Array[Vector3]:
 	var pts: Array[Vector3] = []
 	var room := _student_rooms[i]
@@ -267,13 +306,22 @@ func _dispatch_morning_students(minute: int) -> void:
 		student.show()
 		var path: Array[Vector3] = [ROAD_EW_MID, GATE_MID]
 		path.append_array(_path_to_classroom(i, student.global_position))
-		student.navigate_path(path, NPCController.BehaviorState.MOVING_TO_CLASSROOM, NPCController.BehaviorState.SITTING, classroom_slots[i]["yaw"], 3.6)
+		var slot := classroom_slots[i]
+		student.navigate_path(path, NPCController.BehaviorState.MOVING_TO_CLASSROOM, _classroom_arrival_state(slot), slot["yaw"], 3.6)
 
 
 func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> void:
 	var west_yaw := deg_to_rad(90.0)   # faces -X (toward flagpole & main building)
 	var east_yaw := deg_to_rad(-90.0)  # faces +X (teachers facing students)
 	_morning_commute = phase_id == "home_morning"
+	var assembly_phase := phase_id == "assembly_prep_morning" or phase_id == "assembly_prep_afternoon" \
+		or phase_id == "morning_assembly" or phase_id == "afternoon_assembly"
+	if assembly_phase:
+		set_students_marching(true)
+		set_pembina_speaking(false)
+	else:
+		set_students_marching(false)
+		set_pembina_speaking(false)
 
 	match phase_id:
 		"home_morning":
@@ -303,7 +351,7 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 				var st := students[i]
 				var sl := classroom_slots[i]
 				var path := _path_to_classroom(i, st.global_position)
-				st.navigate_path(path, NPCController.BehaviorState.MOVING_TO_CLASSROOM, NPCController.BehaviorState.SITTING, sl["yaw"], 4.8)
+				st.navigate_path(path, NPCController.BehaviorState.MOVING_TO_CLASSROOM, _classroom_arrival_state(sl), sl["yaw"], 4.8)
 			for idx in range(teachers.size()):
 				var ts := teacher_class_slots[idx]
 				var t := teachers[idx]

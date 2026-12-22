@@ -1,6 +1,8 @@
 extends Node
 ## Day-loop regressions. Pass --verify-navigation after `--` for full route traversal.
 
+const MathWorksheetScript := preload("res://scripts/ui/math_worksheet.gd")
+
 var passed: int = 0
 var failed: int = 0
 
@@ -93,6 +95,16 @@ func _run_all() -> void:
 		if s.state == NPCController.BehaviorState.MOVING_TO_ASSEMBLY:
 			moving_to_asm += 1
 	_check("06:45 students walk from classrooms to assembly field", moving_to_asm == 16, "count=%d" % moving_to_asm)
+	_check("Teachers receive assembly routes", world.npc_manager.teachers.all(func(npc): return npc.has_target))
+	_check("06:45 starts the school mars for morning gathering", AudioManager.is_assembly_music_playing())
+	_check("Formation reserves a 17th empty slot for the player",
+		world.npc_manager.assembly_slots.size() == 17
+		and world.npc_manager.assembly_slots[16].is_equal_approx(NPCManager.PLAYER_ASSEMBLY_SLOT))
+	var assembly_interact := world.get_node_or_null("Interactables/AssemblySkipInteract") as InteractableArea
+	_check("Assembly interaction is placed inside the player's formation slot",
+		assembly_interact != null
+		and absf(assembly_interact.global_position.x - NPCManager.PLAYER_ASSEMBLY_SLOT.x) < 0.2
+		and absf(assembly_interact.global_position.z - NPCManager.PLAYER_ASSEMBLY_SLOT.z) < 0.2)
 
 	# Enter the field through the actual Area3D before the bell.
 	world.teleport_named_location("field")
@@ -115,7 +127,36 @@ func _run_all() -> void:
 			assigned_asm += 1
 	_check("06:50 keeps formation routes without teleporting", assigned_asm == 16)
 	_check("06:50 credits a player inside the field at the bell", GameState.morning_assembly_attended)
-	_check("Teachers receive assembly routes", world.npc_manager.teachers.all(func(npc): return npc.has_target))
+	# Regression: stepping out and back into the field after 06:50 must re-credit attendance,
+	# and interacting for the assembly must jump to 08:00 instead of reporting it unavailable.
+	world.player.teleport_to(Vector3(2.0, 0.25, 18.0), 0.0)
+	for i in range(4):
+		await get_tree().physics_frame
+	world.teleport_named_location("field")
+	for i in range(4):
+		await get_tree().physics_frame
+	_check("Re-entering the field during morning assembly restores attendance", GameState.morning_assembly_attended)
+	_check("Students march in place while waiting for the assembly interaction",
+		world.npc_manager.is_students_marching()
+		and world.npc_manager.students.all(func(s: NPCController) -> bool: return s.is_marching_in_place()))
+	assembly_interact.trigger_interaction(world.player)
+	_check("Morning assembly interaction starts the drone and student-POV cinematic",
+		world.assembly_cinematic.is_playing()
+		and not world.player.controls_enabled
+		and not world.npc_manager.is_students_marching())
+	_check("Cinematic shows the pembina apel speaking at the podium with its camera active",
+		world.npc_manager.is_pembina_speaking()
+		and (world.assembly_cinematic.get_node("CinematicCamera") as Camera3D).current)
+	_check("Cinematic holds the clock before session I", GameTimeManager.get_total_minutes_int() == 410)
+	world.assembly_cinematic.skip()
+	_check("Finishing the cinematic jumps straight to session I at 08:00 and completes Q004",
+		GameTimeManager.get_total_minutes_int() == 480
+		and DailyScheduleManager.current_phase == "learning_1"
+		and QuestManager.get_status("Q004") == QuestManager.Status.COMPLETED
+		and not world.assembly_cinematic.is_playing()
+		and world.player.controls_enabled and world.player.camera.current)
+	_check("Morning assembly interaction stops the school mars", not AudioManager.is_assembly_music_playing())
+	_check("Pembina apel is placed at the podium", world.npc_manager.teachers[0].global_position.distance_to(NPCManager.PEMBINA_ASSEMBLY_SLOT) < 0.05)
 
 	# 10. 08:00 learning session I -> all 16 students head to classrooms!
 	GameTimeManager.set_time(8, 0, true)
@@ -125,6 +166,54 @@ func _run_all() -> void:
 		if s.state == NPCController.BehaviorState.MOVING_TO_CLASSROOM or s.state == NPCController.BehaviorState.SITTING:
 			heading_class += 1
 	_check("08:00 all 16 students enter/sit in classrooms", heading_class == 16, "count=%d" % heading_class)
+
+	# 10b. Kelas X-1 keeps Desk_5 / Chair_5 free for the player; interacting starts the math worksheet.
+	var chair5 := world.find_child("Chair_5") as Node3D
+	var desk5 := world.find_child("Desk_5") as Node3D
+	var student5 := world.npc_manager.students[5]
+	_check("Kelas X-1 keeps Desk_5 and Chair_5 empty for the player",
+		desk5 != null and chair5 != null and student5.desk_seat.distance_to(chair5.global_position) > 1.0
+		and world.npc_manager.classroom_slots[5].get("stand", false) == true)
+	var desk_interact := world.get_node_or_null("Interactables/ClassDeskInteract") as InteractableArea
+	_check("Learning session I desk prompt starts Gerakan 15 Menit - Matematika",
+		desk_interact != null and desk_interact.prompt_text == "Kerjakan Gerakan 15 Menit - Matematika")
+	world.teleport_named_location("classroom")
+	for i in range(2):
+		await get_tree().physics_frame
+	desk_interact.trigger_interaction(world.player)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var worksheet: MathWorksheetScript = world.math_worksheet
+	_check("Interacting at the empty desk opens the 10-question math paper in first person",
+		worksheet != null and worksheet.is_open() and worksheet.questions.size() == 10
+		and worksheet.answer_fields.size() == 10 and not world.player.model_pivot.visible
+		and world.is_worksheet_first_person() and world.player._seated)
+	_check("Math paper shows the school name and worksheet title",
+		worksheet.school_label.text == "SMK Mitra Industri"
+		and worksheet.title_label.text == "Gerakan 15 Menit - Matematika")
+	_check("Selesai button stays disabled until all 10 answers are filled", worksheet.finish_button.disabled)
+	for i in range(worksheet.questions.size()):
+		var expected := int(worksheet.questions[i]["answer"])
+		var field: LineEdit = worksheet.answer_fields[i]
+		field.text = str(expected if i < 8 else expected + 1)
+		field.text_changed.emit(field.text)
+	_check("Selesai button enables after all 10 answers are filled", not worksheet.finish_button.disabled)
+	worksheet.finish_button.pressed.emit()
+	_check("Math worksheet grades 8 correct, 2 wrong as score 80",
+		worksheet.is_graded and worksheet.correct_count == 8 and worksheet.wrong_count == 2 and worksheet.score == 80)
+	_check("Finishing Gerakan 15 Menit jumps to Istirahat Pertama (10:15) and completes Q005",
+		GameTimeManager.get_total_minutes_int() == 615
+		and DailyScheduleManager.current_phase == "break_1"
+		and GameState.class_sessions_visited[1]
+		and QuestManager.get_status("Q005") == QuestManager.Status.COMPLETED)
+	worksheet.continue_button.pressed.emit()
+	await get_tree().process_frame
+	_check("Leaving the paper returns to third-person control",
+		not worksheet.is_open() and world.player.controls_enabled and world.player.model_pivot.visible
+		and world.player.camera.current and not world.is_worksheet_first_person() and not world.player._seated)
+	world.teleport_named_location("field")
+	for i in range(4):
+		await get_tree().physics_frame
 
 	# 11. 10:15 break I -> mix of cafeteria, balcony chatting, and class relaxing!
 	GameTimeManager.set_time(10, 15, true)
@@ -150,6 +239,13 @@ func _run_all() -> void:
 		if s.state == NPCController.BehaviorState.MOVING_TO_ASSEMBLY:
 			aft_moving += 1
 	_check("15:15 students walk toward assembly field", aft_moving == 16, "count=%d" % aft_moving)
+	_check("15:15 starts the school mars for afternoon gathering", AudioManager.is_assembly_music_playing())
+	assembly_interact.trigger_interaction(world.player)
+	_check("Afternoon assembly interaction ends at 16:00, completes Q011, and stops the mars",
+		GameTimeManager.get_total_minutes_int() == 960
+		and DailyScheduleManager.current_phase == "go_home"
+		and QuestManager.get_status("Q011") == QuestManager.Status.COMPLETED
+		and not AudioManager.is_assembly_music_playing())
 
 	# 14. 16:00 dismissal -> students leave school toward houses!
 	GameTimeManager.set_time(16, 0, true)
@@ -368,8 +464,8 @@ func _verify_navigation(world: GameWorldController) -> void:
 		if boundary in [[8, 0], [11, 0], [13, 15]]:
 			_check_student_seats(world)
 		elif boundary in [[6, 45], [15, 15]]:
-			_check("Students jog to the assembly field and stand at attention", jogged and manager.students.all(
-				func(student: NPCController) -> bool: return student._current_anim == "assembly_stand"))
+			_check("Students jog to the assembly field and march in place until interaction", jogged and manager.is_students_marching() and manager.students.all(
+				func(student: NPCController) -> bool: return student._current_anim == "walk"))
 		elif boundary in [[10, 15], [12, 30]]:
 			var incorrect: Array[String] = []
 			for i in range(manager.students.size()):
@@ -394,10 +490,19 @@ func _verify_navigation(world: GameWorldController) -> void:
 
 func _check_student_seats(world: GameWorldController) -> void:
 	var incorrect: Array[String] = []
+	var chair5 := world.find_child("Chair_5") as Node3D
 	for i in range(world.npc_manager.students.size()):
 		var student := world.npc_manager.students[i]
+		if i == 5:
+			var stand_slot: Vector3 = world.npc_manager.classroom_slots[5]["pos"]
+			if student.model_pivot.global_position.distance_to(stand_slot) >= 0.8 or student._current_anim != "idle":
+				incorrect.append("%s (%s)" % [student.npc_name, student.get_state_name()])
+			continue
 		var chair_name := "Chair_%d" % i if i < 10 else "PracticeChair_%d" % (i - 10)
 		var chair := world.find_child(chair_name) as Node3D
 		if chair == null or student.model_pivot.global_position.distance_to(chair.global_position) >= 0.02 or student._current_anim != "sit":
 			incorrect.append("%s (%s)" % [student.npc_name, student.get_state_name()])
-	_check("All students are aligned with their classroom chairs", incorrect.is_empty(), str(incorrect))
+	var desk5_free := chair5 != null and world.npc_manager.students.all(
+		func(student: NPCController) -> bool: return student.model_pivot.global_position.distance_to(chair5.global_position) > 0.9)
+	_check("All students are aligned with their classroom chairs (Chair_5 free for player)",
+		incorrect.is_empty() and desk5_free, str(incorrect))

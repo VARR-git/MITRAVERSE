@@ -33,6 +33,7 @@ var _report_body: Label
 
 var _debug_panel: PanelContainer
 var _debug_npc_label: Label
+var _worksheet_mode: bool = false
 
 
 func _ready() -> void:
@@ -356,8 +357,18 @@ func _add_btn(parent: Node, label: String, cb: Callable) -> void:
 	parent.add_child(b)
 
 
+func set_worksheet_mode(active: bool) -> void:
+	_worksheet_mode = active
+	if active:
+		_prompt_panel.hide()
+		_toast_panel.hide()
+		_play_hud.hide()
+	else:
+		_play_hud.show()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if _report_panel.visible:
+	if _report_panel.visible or _worksheet_mode:
 		return
 	if event.is_action_pressed("toggle_schedule"):
 		_refresh_schedule_list()
