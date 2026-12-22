@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cokgxvgtcl74a"
+path="res://.godot/imported/banner_man_jadda_wajada.obj-d01498259d9b02efbe84b9c1e3848dcf.mesh"
+
+[deps]
+
+files=["res://.godot/imported/banner_man_jadda_wajada.obj-d01498259d9b02efbe84b9c1e3848dcf.mesh"]
+
+source_file="res://aset_banner/banner_man_jadda_wajada.obj"
+dest_files=["res://.godot/imported/banner_man_jadda_wajada.obj-d01498259d9b02efbe84b9c1e3848dcf.mesh", "res://.godot/imported/banner_man_jadda_wajada.obj-d01498259d9b02efbe84b9c1e3848dcf.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

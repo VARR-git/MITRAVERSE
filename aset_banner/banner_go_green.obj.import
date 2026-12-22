@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dkyeejgs7dqcl"
+path="res://.godot/imported/banner_go_green.obj-aa6b5e4dc1a8d5c7f11ccae2e48428ba.mesh"
+
+[deps]
+
+files=["res://.godot/imported/banner_go_green.obj-aa6b5e4dc1a8d5c7f11ccae2e48428ba.mesh"]
+
+source_file="res://aset_banner/banner_go_green.obj"
+dest_files=["res://.godot/imported/banner_go_green.obj-aa6b5e4dc1a8d5c7f11ccae2e48428ba.mesh", "res://.godot/imported/banner_go_green.obj-aa6b5e4dc1a8d5c7f11ccae2e48428ba.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

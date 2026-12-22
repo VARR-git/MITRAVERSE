@@ -1,25 +1,79 @@
 Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org
 
-=== MITRA PHASE 1 AUTOMATED VERIFICATION ===
+=== MITRAVERSE PHASE 1 AUTOMATED VERIFICATION ===
   [PASS] game_world.tscn loads cleanly
   [PASS] Starts at 05:00 (300 min)
   [PASS] Player spawns inside bedroom
   [PASS] Player has real Skeleton3D (20 bones)
   [PASS] Player has >= 14 animations
   [PASS] NavigationMesh baked with polygons
-  [PASS] NPCManager spawned 16 students + 6 teachers + 2 staff
+  [PASS] NPCManager spawned 56 students + 6 teachers + 2 staff
   [PASS] NPC mesh rotated 180 deg (moonwalk fixed)
-  [PASS] Before 06:45 students go to classrooms (not field)
+  [PASS] At 05:00 the students have not left their homes
   [PASS] Home preparation completes Q001
+  [PASS] Before 06:45 students head to classrooms
+  [PASS] Camera-relative movement crosses the real gate threshold
   [PASS] Arrival before 06:45 on time (Q002 completed)
+  [PASS] Paused clock does not cross a deadline during movement
+  [PASS] Walking into a gate pillar stops the player capsule
   [PASS] 06:45 students walk from classrooms to assembly field
-  [PASS] 06:50 all 16 students gathered at assembly field
-  [PASS] 08:00 all 16 students enter/sit in classrooms
-  [PASS] 10:15 break splits across cafeteria(8), balcony(4), class(4)
-  [PASS] 15:10 starts Afternoon Assembly Prep
-  [PASS] 15:10 students walk toward assembly field
-  [PASS] 15:15 starts Afternoon Assembly
-  [PASS] 15:15 all 16 students gathered at field
-  [PASS] 16:00 all 16 students walk home out of school
+  [PASS] Teachers receive assembly routes
+  [PASS] 06:45 starts the school mars for morning gathering
+  [PASS] Formation reserves a 17th empty slot for the player
+  [PASS] Assembly interaction is placed inside the player's formation slot
+  [PASS] Jump leaves the ground
+  [PASS] Player lands on the courtyard collider
+  [PASS] Field entry before the bell does not yet award attendance
+  [PASS] 06:50 keeps formation routes without teleporting
+  [PASS] 06:50 credits a player inside the field at the bell
+  [PASS] Re-entering the field during morning assembly restores attendance
+  [PASS] Students march in place while waiting for the assembly interaction
+  [PASS] Morning assembly interaction starts the drone and student-POV cinematic
+  [PASS] Cinematic shows the pembina apel speaking at the podium with its camera active
+  [PASS] Cinematic holds the clock before session I
+  [PASS] Finishing the cinematic jumps straight to session I at 08:00 and completes Q004
+  [PASS] Morning assembly interaction stops the school mars
+  [PASS] Pembina apel is placed at the podium
+  [PASS] Staying in the field completes Q004
+  [PASS] 08:00 all 56 students enter/sit in classrooms
+  [PASS] Kelas X-1 keeps Desk_5 and Chair_5 empty for the player
+  [PASS] Learning session I desk prompt starts Gerakan 15 Menit - Matematika
+  [PASS] Interacting at the empty desk opens the 10-question math paper in first person
+  [PASS] Math paper shows the school name and worksheet title
+  [PASS] Selesai button stays disabled until all 10 answers are filled
+  [PASS] Selesai button enables after all 10 answers are filled
+  [PASS] Math worksheet grades 8 correct, 2 wrong as score 80
+  [PASS] Finishing Gerakan 15 Menit jumps to Istirahat Pertama (10:15) and completes Q005
+  [PASS] Leaving the paper returns to third-person control
+  [PASS] 10:15 break splits across cafeteria(8), balcony(4), class(44)
+  [PASS] 15:10 is still class time
+  [PASS] 15:15 starts preparation; default schedule has no official start
+  [PASS] 15:15 students walk toward assembly field
+  [PASS] 15:15 starts the school mars for afternoon gathering
+  [PASS] Afternoon assembly interaction ends at 16:00, completes Q011, and stops the mars
+  [PASS] Remaining in the afternoon field completes Q011
+  [PASS] 16:00 all 56 students walk home out of school
   [PASS] Returning home completes day & pauses clock
-=== SUMMARY: 21 PASSED, 0 FAILED ===
+  [PASS] Restart resets attendance, quests, and clock
+  [PASS] 06:45 arrival is late; skipped preparation is missed
+  [PASS] Returning before dismissal cannot complete the day
+  [PASS] Missing both assemblies never awards attendance
+  [PASS] Skipped breaks are missed
+  [PASS] At home at dismissal completes the missed-attendance day
+  [PASS] Configured afternoon start keeps attendance locked during preparation
+  [PASS] Configured start credits field occupancy at the boundary
+  [PASS] Leaving and returning late forfeits configured afternoon attendance
+  [PASS] Sky uses the procedural cloud shader
+  [PASS] Cloud colour follows the time of day
+  [PASS] Invisible east map boundary stops the player
+  [PASS] Invisible west map boundary stops the player
+  [PASS] Invisible south map boundary stops the player
+  [PASS] Invisible north map boundary stops the player
+  [PASS] Campus walkways are 6 editable model strips with green slabs, yellow edges and arrow meshes
+  [PASS] NPC routes follow the west walkway to class and the east walkway to the canteen
+  [PASS] Stairwell has four ramp colliders connecting floors 1-3
+  [PASS] Four new classrooms have desks on floors 2 and 3
+  [PASS] Navigation paths reach 2F and 3F classroom seats from the stairwell entrance
+  [PASS] Player-scale body can walk up the ramp to the first landing
+  [PASS] RoadEW traffic keeps left in both directions and loops at the ends
+=== SUMMARY: 75 PASSED, 0 FAILED ===

@@ -50,9 +50,9 @@ func _run_all() -> void:
 	var nav := world.get_node_or_null("NavigationRegion3D") as NavigationRegion3D
 	_check("NavigationMesh baked with polygons", nav != null and nav.navigation_mesh != null and nav.navigation_mesh.get_polygon_count() > 0)
 
-	# 4. Verify NPC count (16 students + 6 teachers + 2 staff = 24!)
-	_check("NPCManager spawned 16 students + 6 teachers + 2 staff",
-		world.npc_manager != null and world.npc_manager.students.size() == 16 and world.npc_manager.teachers.size() == 6 and world.npc_manager.staff_npcs.size() == 2,
+	# 4. Verify NPC count (56 students + 6 teachers + 2 staff = 64!)
+	_check("NPCManager spawned 56 students + 6 teachers + 2 staff",
+		world.npc_manager != null and world.npc_manager.students.size() == 56 and world.npc_manager.teachers.size() == 6 and world.npc_manager.staff_npcs.size() == 2,
 		"s=%d t=%d st=%d" % [world.npc_manager.students.size(), world.npc_manager.teachers.size(), world.npc_manager.staff_npcs.size()])
 
 	# 5. Verify NO MOONWALK: NPC GLB child rotated 180 deg so forward matches Godot -Z
@@ -94,11 +94,11 @@ func _run_all() -> void:
 	for s in world.npc_manager.students:
 		if s.state == NPCController.BehaviorState.MOVING_TO_ASSEMBLY:
 			moving_to_asm += 1
-	_check("06:45 students walk from classrooms to assembly field", moving_to_asm == 16, "count=%d" % moving_to_asm)
+	_check("06:45 students walk from classrooms to assembly field", moving_to_asm == 56, "count=%d" % moving_to_asm)
 	_check("Teachers receive assembly routes", world.npc_manager.teachers.all(func(npc): return npc.has_target))
 	_check("06:45 starts the school mars for morning gathering", AudioManager.is_assembly_music_playing())
 	_check("Formation reserves a 17th empty slot for the player",
-		world.npc_manager.assembly_slots.size() == 17
+		world.npc_manager.assembly_slots.size() == 57
 		and world.npc_manager.assembly_slots[16].is_equal_approx(NPCManager.PLAYER_ASSEMBLY_SLOT))
 	var assembly_interact := world.get_node_or_null("Interactables/AssemblySkipInteract") as InteractableArea
 	_check("Assembly interaction is placed inside the player's formation slot",
@@ -125,7 +125,7 @@ func _run_all() -> void:
 	for s in world.npc_manager.students:
 		if s.state == NPCController.BehaviorState.MOVING_TO_ASSEMBLY:
 			assigned_asm += 1
-	_check("06:50 keeps formation routes without teleporting", assigned_asm == 16)
+	_check("06:50 keeps formation routes without teleporting", assigned_asm == 56)
 	_check("06:50 credits a player inside the field at the bell", GameState.morning_assembly_attended)
 	# Regression: stepping out and back into the field after 06:50 must re-credit attendance,
 	# and interacting for the assembly must jump to 08:00 instead of reporting it unavailable.
@@ -158,14 +158,14 @@ func _run_all() -> void:
 	_check("Morning assembly interaction stops the school mars", not AudioManager.is_assembly_music_playing())
 	_check("Pembina apel is placed at the podium", world.npc_manager.teachers[0].global_position.distance_to(NPCManager.PEMBINA_ASSEMBLY_SLOT) < 0.05)
 
-	# 10. 08:00 learning session I -> all 16 students head to classrooms!
+	# 10. 08:00 learning session I -> all 56 students head to classrooms!
 	GameTimeManager.set_time(8, 0, true)
 	_check("Staying in the field completes Q004", QuestManager.get_status("Q004") == QuestManager.Status.COMPLETED)
 	var heading_class := 0
 	for s in world.npc_manager.students:
 		if s.state == NPCController.BehaviorState.MOVING_TO_CLASSROOM or s.state == NPCController.BehaviorState.SITTING:
 			heading_class += 1
-	_check("08:00 all 16 students enter/sit in classrooms", heading_class == 16, "count=%d" % heading_class)
+	_check("08:00 all 56 students enter/sit in classrooms", heading_class == 56, "count=%d" % heading_class)
 
 	# 10b. Kelas X-1 keeps Desk_5 / Chair_5 free for the player; interacting starts the math worksheet.
 	var chair5 := world.find_child("Chair_5") as Node3D
@@ -227,7 +227,7 @@ func _run_all() -> void:
 		if area == "kantin": kantin_cnt += 1
 		elif area == "balcony": balcony_cnt += 1
 		elif area == "class": class_cnt += 1
-	_check("10:15 break splits across cafeteria(8), balcony(4), class(4)", kantin_cnt == 8 and balcony_cnt == 4 and class_cnt == 4,
+	_check("10:15 break splits across cafeteria(8), balcony(4), class(44)", kantin_cnt == 8 and balcony_cnt == 4 and class_cnt == 44,
 		"k=%d b=%d c=%d" % [kantin_cnt, balcony_cnt, class_cnt])
 
 	GameTimeManager.set_time(15, 10, true)
@@ -238,7 +238,7 @@ func _run_all() -> void:
 	for s in world.npc_manager.students:
 		if s.state == NPCController.BehaviorState.MOVING_TO_ASSEMBLY:
 			aft_moving += 1
-	_check("15:15 students walk toward assembly field", aft_moving == 16, "count=%d" % aft_moving)
+	_check("15:15 students walk toward assembly field", aft_moving == 56, "count=%d" % aft_moving)
 	_check("15:15 starts the school mars for afternoon gathering", AudioManager.is_assembly_music_playing())
 	assembly_interact.trigger_interaction(world.player)
 	_check("Afternoon assembly interaction ends at 16:00, completes Q011, and stops the mars",
@@ -254,7 +254,7 @@ func _run_all() -> void:
 	for s in world.npc_manager.students:
 		if s.state == NPCController.BehaviorState.LEAVING_SCHOOL:
 			leaving_cnt += 1
-	_check("16:00 all 16 students walk home out of school", leaving_cnt == 16, "count=%d" % leaving_cnt)
+	_check("16:00 all 56 students walk home out of school", leaving_cnt == 56, "count=%d" % leaving_cnt)
 
 	# 15. Return home completes day
 	GameTimeManager.set_time(16, 15, true)
@@ -298,6 +298,7 @@ func _run_all() -> void:
 	_check("Leaving and returning late forfeits configured afternoon attendance", QuestManager.get_status("Q011") == QuestManager.Status.MISSED)
 	DailyScheduleManager.afternoon_assembly_start_minutes = 0
 	await _verify_map_features(world)
+	await _verify_wing_extension(world)
 	await _verify_road_traffic(world)
 	if "--verify-navigation" in OS.get_cmdline_user_args():
 		await _verify_navigation(world)
@@ -310,6 +311,55 @@ func _run_all() -> void:
 		await get_tree().process_frame
 	print("=== SUMMARY: %d PASSED, %d FAILED ===" % [passed, failed])
 	get_tree().quit(0 if failed == 0 else 1)
+
+
+func _verify_wing_extension(world: GameWorldController) -> void:
+	var stairs_ok := true
+	for stair_name in ["StairA1_Ramp", "StairA2_Ramp", "StairB1_Ramp", "StairB2_Ramp"]:
+		var ramp := world.find_child(stair_name, true, false) as Node3D
+		if ramp == null or ramp.find_child(stair_name + "_Col", false, false) == null:
+			stairs_ok = false
+	_check("Stairwell has four ramp colliders connecting floors 1-3", stairs_ok)
+	var d2a := world.find_child("Kelas2A_Desk_0", true, false) as Node3D
+	var d2b := world.find_child("Kelas2B_Desk_0", true, false) as Node3D
+	var d3a := world.find_child("Kelas3A_Desk_0", true, false) as Node3D
+	var d3b := world.find_child("Kelas3B_Desk_0", true, false) as Node3D
+	_check("Four new classrooms have desks on floors 2 and 3",
+		d2a != null and d2b != null and d3a != null and d3b != null
+		and absf(d2a.global_position.y - 3.74) < 0.1 and absf(d2b.global_position.y - 3.74) < 0.1
+		and absf(d3a.global_position.y - 7.34) < 0.1 and absf(d3b.global_position.y - 7.34) < 0.1)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var map := world.get_world_3d().navigation_map
+	var from := NPCManager.OUTSIDE_STAIR_GF
+	var nav_ok := true
+	for student_idx in [16, 36]:
+		var target: Vector3 = world.npc_manager.classroom_slots[student_idx]["pos"]
+		var path := NavigationServer3D.map_get_path(map, from, target, true)
+		if path.size() < 2 or path[-1].distance_to(target) > 1.5 or absf(path[-1].y - target.y) > 1.2:
+			nav_ok = false
+	_check("Navigation paths reach 2F and 3F classroom seats from the stairwell entrance", nav_ok)
+	# A short player traversal check: walk the first ramp collider and confirm the capsule climbs it.
+	var probe := CharacterBody3D.new()
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.3
+	capsule.height = 1.7
+	shape.shape = capsule
+	probe.add_child(shape)
+	world.add_child(probe)
+	probe.global_position = Vector3(-17.3, 0.3, -46.98)
+	await get_tree().physics_frame
+	for frame in range(240):
+		probe.velocity = Vector3(-3.0, 0.0, 0.0)
+		probe.move_and_slide()
+		await get_tree().physics_frame
+		if probe.global_position.x < -23.2:
+			break
+	_check("Player-scale body can walk up the ramp to the first landing",
+		probe.global_position.x < -23.2 and probe.global_position.y > 1.7,
+		"pos=%s" % str(probe.global_position))
+	probe.queue_free()
 
 
 func _verify_road_traffic(world: GameWorldController) -> void:
@@ -439,7 +489,7 @@ func _verify_navigation(world: GameWorldController) -> void:
 				gate_minutes[student.npc_name] = GameTimeManager.get_total_minutes_int()
 	var early_group := gate_minutes.values().filter(func(minute: int) -> bool: return absi(minute - 345) <= 1)
 	_check("All students walk through the gate by 06:30, with 2-3 around 05:45",
-		gate_minutes.size() == 16 and walked.size() == 16 and early_group.size() in [2, 3], str(gate_minutes))
+		gate_minutes.size() == 56 and walked.size() == 56 and early_group.size() in [2, 3], str(gate_minutes))
 	_check("Students carry their backpack to school",
 		wore_backpack_while_walking and not backpack_dropped_early)
 	for frame in range(14 * 60):
@@ -451,14 +501,14 @@ func _verify_navigation(world: GameWorldController) -> void:
 	for boundary in [[6, 45], [8, 0], [10, 15], [11, 0], [12, 30], [13, 15], [15, 15], [16, 0]]:
 		GameTimeManager.set_time(boundary[0], boundary[1])
 		var jogged := false
-		var max_frames := 3000 if boundary == [16, 0] else 1800
+		var max_frames := 6000 if boundary == [16, 0] else 4200
 		for frame in range(max_frames):
 			await get_tree().physics_frame
 			jogged = jogged or manager.students.any(func(student: NPCController) -> bool: return student._current_anim == "jog")
 			if actors.all(func(npc: NPCController) -> bool: return not npc.has_target):
 				break
 		var unfinished := actors.filter(func(npc: NPCController) -> bool: return npc.has_target)
-		_check("%02d:%02d NPCs reach assigned destinations" % boundary, unfinished.is_empty(), str(unfinished.map(func(npc: NPCController) -> String: return npc.npc_name)))
+		_check("%02d:%02d NPCs reach assigned destinations" % boundary, unfinished.is_empty(), str(unfinished.map(func(npc: NPCController) -> String: return "%s@%s->%s wp=%d" % [npc.npc_name, str(npc.global_position.snapped(Vector3.ONE * 0.1)), str(npc.target_position.snapped(Vector3.ONE * 0.1)), npc._waypoints.size()])))
 		for frame in range(30):
 			await get_tree().physics_frame
 		if boundary in [[8, 0], [11, 0], [13, 15]]:
@@ -498,10 +548,17 @@ func _check_student_seats(world: GameWorldController) -> void:
 			if student.model_pivot.global_position.distance_to(stand_slot) >= 0.8 or student._current_anim != "idle":
 				incorrect.append("%s (%s)" % [student.npc_name, student.get_state_name()])
 			continue
-		var chair_name := "Chair_%d" % i if i < 10 else "PracticeChair_%d" % (i - 10)
+		var chair_name := "Chair_%d" % i
+		if i >= 10 and i < 16:
+			chair_name = "PracticeChair_%d" % (i - 10)
+		elif i >= 16:
+			var room_names := {2: "Kelas2A", 3: "Kelas2B", 4: "Kelas3A", 5: "Kelas3B"}
+			var first_index := {2: 16, 3: 26, 4: 36, 5: 46}
+			var room: int = world.npc_manager._student_rooms[i]
+			chair_name = "%s_Chair_%d" % [room_names[room], i - first_index[room]]
 		var chair := world.find_child(chair_name) as Node3D
 		if chair == null or student.model_pivot.global_position.distance_to(chair.global_position) >= 0.02 or student._current_anim != "sit":
-			incorrect.append("%s (%s)" % [student.npc_name, student.get_state_name()])
+			incorrect.append("%s (%s)@%s" % [student.npc_name, student.get_state_name(), str(student.global_position.snapped(Vector3.ONE * 0.1))])
 	var desk5_free := chair5 != null and world.npc_manager.students.all(
 		func(student: NPCController) -> bool: return student.model_pivot.global_position.distance_to(chair5.global_position) > 0.9)
 	_check("All students are aligned with their classroom chairs (Chair_5 free for player)",

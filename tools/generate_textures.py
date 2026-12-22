@@ -413,12 +413,12 @@ def gen_whiteboard():
     d.line([(44, 80), (W - 44, 80)], fill=(42, 92, 178), width=4)
     lines = [
         "1. 06:45 Kumpul  |  06:50 - 08:00  Apel Pagi",
-        "2. 08:00 - 10:15  Sesi Pembelajaran I",
+        "2. 08:00 - 10:15  Sesi Pembelajaran I (Matematika)",
         "3. 10:15 - 11:00  Istirahat I (Kantin & Kebersihan)",
         "4. 11:00 - 12:30  Sesi Pembelajaran II",
         "5. 12:30 - 13:15  Istirahat II",
-        "6. 13:15 - 15:10  Sesi Pembelajaran III",
-        "7. 15:10 Kumpul  |  15:15 - 16:00  Apel Sore",
+        "6. 13:15 - 15:15  Sesi Pembelajaran III",
+        "7. 15:15 - 16:00  Persiapan & Apel Sore",
     ]
     y = 104
     for ln in lines:

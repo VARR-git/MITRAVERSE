@@ -176,6 +176,62 @@ func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ua: Vector2, ub: 
 	st.set_uv(uc); st.add_vertex(c)
 
 
+## Visible steps over a single smooth ramp collider so players and NPCs can climb it.
+func _add_stair_flight(parent: Node3D, own: Node, nm: String, x_start: float, x_end: float, z_center: float, width: float, y_start: float, y_end: float, mat: Material) -> void:
+	var run := absf(x_end - x_start)
+	var dir := signf(x_end - x_start)
+	var rise := y_end - y_start
+	var angle := atan2(rise, x_end - x_start)
+	var ramp_len := sqrt(run * run + rise * rise)
+	var normal := Vector3(-sin(angle), cos(angle), 0.0)
+	if normal.y < 0.0:
+		normal = -normal
+	var mid := Vector3((x_start + x_end) * 0.5, (y_start + y_end) * 0.5, z_center)
+	_add_box(parent, own, nm + "_Ramp", Vector3(ramp_len, 0.18, width), mid - normal * 0.09, mat, true, Vector3(0, 0, rad_to_deg(angle)))
+	var steps := 10
+	for i in range(steps):
+		var step_x := x_start + dir * (i + 0.5) * (run / steps)
+		var step_y := y_start + rise * (i + 1) / steps - 0.05
+		_add_box(parent, own, "%s_Step_%d" % [nm, i], Vector3(run / steps + 0.02, 0.10, width), Vector3(step_x, step_y, z_center), mat, false)
+
+
+## Kelas X-1 layout reused at any floor: prefix keeps node names unique (empty for X-1 itself).
+func _build_classroom_interior(parent: Node3D, own: Node, group_nm: String, prefix: String, floor_y: float, z_shift: float) -> Node3D:
+	var cls := _add_group(parent, own, group_nm)
+	var dy := floor_y - 0.16
+	var pfx := prefix + "_" if prefix != "" else ""
+	_add_sign_panel(cls, own, pfx + "Whiteboard", "whiteboard_tex.png", Vector2(3.8, 1.75), Vector3(-23.0, 1.75 + dy, -30.34 + z_shift), Vector3.ZERO)
+	_add_sign_panel(cls, own, pfx + "ClassClock", "clock_face.png", Vector2(0.55, 0.55), Vector3(-23.0, 2.92 + dy, -30.34 + z_shift), Vector3.ZERO)
+	_add_sign_panel(cls, own, pfx + "Poster5R", "poster_5s.png", Vector2(0.95, 1.26), Vector3(-27.62, 1.85 + dy, -24.5 + z_shift), Vector3(0, 90, 0))
+	_add_sign_panel(cls, own, pfx + "PosterK3", "poster_k3.png", Vector2(0.95, 1.26), Vector3(-27.62, 1.85 + dy, -26.8 + z_shift), Vector3(0, 90, 0))
+	_place_glb(cls, own, pfx + "TeacherDesk", "props/teacher_desk.glb", Vector3(-22.2, 0.16 + dy, -28.6 + z_shift), Vector3.ZERO, Vector3.ONE, Vector3(1.45, 0.78, 0.72))
+	_place_glb(cls, own, pfx + "TeacherChair", "props/school_chair.glb", Vector3(-22.2, 0.16 + dy, -29.3 + z_shift), Vector3.ZERO)
+	_place_glb(cls, own, pfx + "TeacherBooks", "props/books_stack.glb", Vector3(-22.5, 0.94 + dy, -28.6 + z_shift))
+	var d_idx := 0
+	for row in range(2):
+		for col in range(3):
+			var dx := -25.4 + col * 2.1
+			var dz := -26.4 + row * 2.4
+			_place_glb(cls, own, "%sDesk_%d" % [pfx, d_idx], "props/school_desk.glb", Vector3(dx, 0.16 + dy, dz + z_shift), Vector3(0, 180, 0), Vector3.ONE)
+			_place_glb(cls, own, "%sChair_%d" % [pfx, d_idx], "props/school_chair.glb", Vector3(dx, 0.16 + dy, dz + 0.55 + z_shift), Vector3(0, 180, 0))
+			if d_idx % 2 == 0:
+				_place_glb(cls, own, "%sDeskBook_%d" % [pfx, d_idx], "props/books_stack.glb", Vector3(dx, 0.91 + dy, dz + z_shift))
+			d_idx += 1
+	for i in range(4):
+		_place_glb(cls, own, "%sChair_%d" % [pfx, 6 + i], "props/school_chair.glb", Vector3(-25.8 + i * 1.8, 0.16 + dy, -20.8 + z_shift), Vector3(0, 180, 0))
+	_place_glb(cls, own, pfx + "ClassCabinet", "props/cabinet_school.glb", Vector3(-26.8, 0.16 + dy, -19.2 + z_shift), Vector3(0, 90, 0), Vector3.ONE, Vector3(1.1, 1.85, 0.46))
+	_place_glb(cls, own, pfx + "ClassBins", "props/waste_bin_pair.glb", Vector3(-19.2, 0.16 + dy, -19.2 + z_shift), Vector3(0, 180, 0))
+	var cls_light := OmniLight3D.new()
+	cls_light.name = pfx + "ClassCeilingLight"
+	cls_light.position = Vector3(-22.8, 3.3 + dy, -24.5 + z_shift)
+	cls_light.light_color = Color(1.0, 0.98, 0.92)
+	cls_light.light_energy = 1.6
+	cls_light.omni_range = 12.0
+	cls.add_child(cls_light)
+	cls_light.owner = own
+	return cls
+
+
 func _place_glb(parent: Node3D, owner_node: Node, nm: String, rel_path: String, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE, col_box: Vector3 = Vector3.ZERO) -> Node3D:
 	if not _glb_cache.has(rel_path):
 		_glb_cache[rel_path] = load("res://assets/" + rel_path)
@@ -819,42 +875,85 @@ func _build_school_campus(
 	var cw := _add_group(s, own, "ClassroomWing_RedBlue")
 	# Glossy light-cream tiled ground-floor corridor running z: -48..-18, x: -18..-15
 	_add_box(cw, own, "CorridorFloorGF", Vector3(3.4, 0.16, 30.0), Vector3(-16.5, 0.08, -33.0), m_tile, true)
-	# Upper floors (2F & 3F solid facades above accessible ground floor)
-	_add_box(cw, own, "UpperMass", Vector3(12.8, 7.4, 30.0), Vector3(-21.6, 7.3, -33.0), m_grey, true)
 	# Bright blue corrugated pitched roof (aerial photos 2, 5, 6!)
 	_add_pitched_roof(cw, own, "WingRoofBlue", 14.2, 31.0, 2.2, Vector3(-21.4, 11.0, -33.0), m_roof_blue, true)
 	# Ground floor interior slabs
 	_add_box(cw, own, "ClassFloor", Vector3(9.8, 0.16, 30.0), Vector3(-22.9, 0.08, -33.0), m_tile, true)
-	# Back exterior wall (West)
+	# Back exterior wall (West) and upper extension above the ground floor
 	_add_box(cw, own, "WingWallW", Vector3(0.24, 3.6, 30.0), Vector3(-27.8, 1.88, -33.0), m_grey, true)
-	# North & South end walls
+	_add_box(cw, own, "WingWallW_Upper", Vector3(0.24, 7.4, 30.0), Vector3(-27.8, 7.3, -33.0), m_grey, true)
+	# North & South end walls (ground floor + upper floors)
 	_add_box(cw, own, "WingWallN", Vector3(10.0, 3.6, 0.24), Vector3(-22.9, 1.88, -47.9), m_grey, true)
+	_add_box(cw, own, "WingWallN_Upper", Vector3(13.0, 7.4, 0.24), Vector3(-21.3, 7.3, -47.9), m_grey, true)
 	_add_box(cw, own, "WingWallS", Vector3(10.0, 3.6, 0.24), Vector3(-22.9, 1.88, -18.1), m_grey, true)
+	_add_box(cw, own, "WingWallS_Upper", Vector3(13.0, 7.4, 0.24), Vector3(-21.3, 7.3, -18.1), m_grey, true)
+	# Upper classroom floors (2F top = 3.74, 3F top = 7.34) and 3F ceiling
+	for fi in range(2):
+		var f_tag := "2F" if fi == 0 else "3F"
+		var f_y: float = 3.74 if fi == 0 else 7.34
+		_add_box(cw, own, "ClassFloor_" + f_tag, Vector3(9.6, 0.22, 25.0), Vector3(-23.0, f_y - 0.11, -30.8), m_tile, true)
+	_add_box(cw, own, "Ceiling3F", Vector3(13.0, 0.12, 29.8), Vector3(-21.3, 10.93, -33.0), m_cream, false)
 	# Front corridor interior wall with WIDE open doorways (2.6m) into Kelas X-1 & Ruang Serbaguna
 	_add_box(cw, own, "CorrWall1", Vector3(0.22, 3.6, 3.7), Vector3(-18.0, 1.88, -19.95), m_grey, true)
 	# Doorway to Kelas X-1 at z: -21.8..-24.4!
 	_add_box(cw, own, "CorrWall2", Vector3(0.22, 3.6, 7.8), Vector3(-18.0, 1.88, -28.3), m_grey, true)
-	# Doorway to Multipurpose Room at z: -32.2..-34.8!
-	_add_box(cw, own, "CorrWall3", Vector3(0.22, 3.6, 13.2), Vector3(-18.0, 1.88, -41.4), m_grey, true)
-	# Room divider walls
+	# Doorway to Multipurpose Room at z: -32.2..-34.8; north of z=-43.6 opens to the stairwell
+	_add_box(cw, own, "CorrWall3", Vector3(0.22, 3.6, 8.8), Vector3(-18.0, 1.88, -39.2), m_grey, true)
+	# Room divider walls (ground floor)
 	_add_box(cw, own, "RoomDiv1", Vector3(9.8, 3.5, 0.2), Vector3(-22.9, 1.85, -30.5), m_grey, true)
 	_add_box(cw, own, "RoomDiv2", Vector3(9.8, 3.5, 0.2), Vector3(-22.9, 1.85, -42.0), m_grey, true)
+	# Upper-floor corridor/classroom walls with two wide doorways per floor
+	_add_box(cw, own, "CorrUpper1", Vector3(0.22, 7.26, 6.1), Vector3(-18.1, 7.37, -27.45), m_grey, true)
+	_add_box(cw, own, "CorrUpper2", Vector3(0.22, 7.26, 3.6), Vector3(-18.1, 7.37, -20.0), m_grey, true)
+	_add_box(cw, own, "CorrUpper3", Vector3(0.22, 7.26, 8.5), Vector3(-18.1, 7.37, -39.05), m_grey, true)
+	_add_box(cw, own, "CorrUpper4", Vector3(0.22, 7.26, 1.7), Vector3(-18.1, 7.37, -31.35), m_grey, true)
+	# Upper-floor divider wall between the two classrooms on each floor.
+	_add_box(cw, own, "RoomDivUpper_2F", Vector3(9.7, 3.38, 0.2), Vector3(-23.05, 5.43, -30.5), m_grey, true)
+	_add_box(cw, own, "RoomDivUpper_3F", Vector3(9.7, 3.5, 0.2), Vector3(-23.05, 9.09, -30.5), m_grey, true)
+	# Stairwell enclosure: south wall separates it from the north classrooms, spine wall splits the flights
+	_add_box(cw, own, "StairSouthWall", Vector3(9.7, 11.0, 0.3), Vector3(-23.05, 5.5, -43.45), m_grey, true)
+	_add_box(cw, own, "StairSpine", Vector3(4.6, 10.9, 0.96), Vector3(-20.5, 5.45, -45.7), m_grey, true)
 	# White-framed classroom windows along corridor wall (photo 1 — glass cleanly proud of frame!)
 	for wz in [-26.0, -28.5, -36.0, -39.0]:
 		_add_box(cw, own, "CorrWinF_%s" % str(wz), Vector3(0.10, 1.50, 2.06), Vector3(-17.87, 2.05, wz), m_frame, false)
 		_add_box(cw, own, "CorrWin_%s" % str(wz), Vector3(0.10, 1.30, 1.84), Vector3(-17.80, 2.05, wz), m_win, false)
+	for fi in range(2):
+		var w_tag := "2F" if fi == 0 else "3F"
+		var w_base: float = 3.74 if fi == 0 else 7.34
+		for wz in [-26.0, -28.5, -36.0, -39.0]:
+			_add_box(cw, own, "CorrUpperWinF_%s_%s" % [w_tag, str(wz)], Vector3(0.10, 1.50, 2.06), Vector3(-17.97, w_base + 2.05, wz), m_frame, false)
+			_add_box(cw, own, "CorrUpperWin_%s_%s" % [w_tag, str(wz)], Vector3(0.10, 1.30, 1.84), Vector3(-17.90, w_base + 2.05, wz), m_win, false)
 	# Iconic VIBRANT RED structural pillars lining BOTH sides of corridor (photo 1!)
 	for i in range(9):
 		var pz := -19.2 - i * 3.45
 		_add_box(cw, own, "RedPillarOut_%d" % i, Vector3(0.46, 10.9, 0.46), Vector3(-15.05, 5.45, pz), m_red, true)
 		_add_box(cw, own, "RedPillarIn_%d" % i, Vector3(0.40, 3.6, 0.40), Vector3(-17.85, 1.88, pz), m_red, false)
-	# Upper-floor corridor blue slatted balcony railings (photo 1!)
+	# Upper-floor corridor floor slabs (walkable!) and blue slatted balcony railings (photo 1!)
 	for fy in [4.35, 7.95]:
-		_add_box(cw, own, "FloorSlab_%s" % str(fy), Vector3(3.4, 0.22, 30.0), Vector3(-16.5, fy - 0.72, -33.0), m_tile, false)
+		_add_box(cw, own, "FloorSlab_%s" % str(fy), Vector3(3.4, 0.22, 30.0), Vector3(-16.5, fy - 0.72, -33.0), m_tile, true)
 		_add_box(cw, own, "RailTop_%s" % str(fy), Vector3(0.12, 0.10, 30.0), Vector3(-15.05, fy + 0.45, -33.0), m_navy, false)
 		_add_box(cw, own, "RailBot_%s" % str(fy), Vector3(0.12, 0.10, 30.0), Vector3(-15.05, fy - 0.45, -33.0), m_blue_rail, false)
 		for i in range(36):
 			_add_box(cw, own, "RailBar_%s_%d" % [str(fy), i], Vector3(0.06, 0.85, 0.12), Vector3(-15.05, fy, -18.5 - i * 0.82), m_blue_rail, false)
+	# Stairwell: two flights per storey (ground -> 2F, 2F -> 3F) with a west landing and smooth ramp colliders
+	for spec in [
+		["StairA1", -18.2, -22.8, -46.98, 1.56, 0.16, 1.95],
+		["StairA2", -22.8, -18.2, -44.4, 1.60, 1.95, 3.74],
+		["StairB1", -18.2, -22.8, -46.98, 1.56, 3.74, 5.53],
+		["StairB2", -22.8, -18.2, -44.4, 1.60, 5.53, 7.34],
+	]:
+		_add_stair_flight(cw, own, spec[0], spec[1], spec[2], spec[3], spec[4], spec[5], spec[6], m_tile)
+	_add_box(cw, own, "StairLandingA", Vector3(5.0, 0.2, 4.16), Vector3(-25.3, 1.85, -45.68), m_tile, true)
+	_add_box(cw, own, "StairLandingB", Vector3(5.0, 0.2, 4.16), Vector3(-25.3, 5.43, -45.68), m_tile, true)
+	for lz in [2.9, 6.55]:
+		var sl := OmniLight3D.new()
+		sl.name = "StairLight_%s" % str(lz)
+		sl.position = Vector3(-22.0, lz, -45.7)
+		sl.light_color = Color(1.0, 0.95, 0.86)
+		sl.light_energy = 1.0
+		sl.omni_range = 9.0
+		cw.add_child(sl)
+		sl.owner = own
 	# Ground-floor blue railing segments (leaving wide open entrances at Kelas X-1 & Ruang Serbaguna)
 	for gz in [-29.0, -37.2, -44.2]:
 		_add_box(cw, own, "RailGFTop_%s" % str(gz), Vector3(0.10, 0.08, 2.4), Vector3(-15.05, 1.05, gz), m_navy, false)
@@ -864,39 +963,16 @@ func _build_school_campus(
 	_add_sign_panel(cw, own, "SignKelasX1", "sign_kelas.png", Vector2(1.9, 0.48), Vector3(-17.80, 2.95, -23.1), Vector3(0, 90, 0))
 
 	# --- FULL CLASSROOM X-1 INTERIOR (x: -27.5..-18.2, z: -30.2..-18.4) ---
-	var cls := _add_group(cw, own, "Classroom_X1_Interior")
-	# Whiteboard on north wall + clock + educational posters (5R & K3)
-	_add_sign_panel(cls, own, "Whiteboard", "whiteboard_tex.png", Vector2(3.8, 1.75), Vector3(-23.0, 1.75, -30.34), Vector3(0, 0, 0))
-	_add_sign_panel(cls, own, "ClassClock", "clock_face.png", Vector2(0.55, 0.55), Vector3(-23.0, 2.92, -30.34), Vector3(0, 0, 0))
-	_add_sign_panel(cls, own, "Poster5R", "poster_5s.png", Vector2(0.95, 1.26), Vector3(-27.62, 1.85, -24.5), Vector3(0, 90, 0))
-	_add_sign_panel(cls, own, "PosterK3", "poster_k3.png", Vector2(0.95, 1.26), Vector3(-27.62, 1.85, -26.8), Vector3(0, 90, 0))
-	# Teacher desk & chair
-	_place_glb(cls, own, "TeacherDesk", "props/teacher_desk.glb", Vector3(-22.2, 0.16, -28.6), Vector3(0, 0, 0), Vector3.ONE, Vector3(1.45, 0.78, 0.72))
-	_place_glb(cls, own, "TeacherChair", "props/school_chair.glb", Vector3(-22.2, 0.16, -29.3), Vector3(0, 0, 0))
-	_place_glb(cls, own, "TeacherBooks", "props/books_stack.glb", Vector3(-22.5, 0.94, -28.6))
-	# 6 Student desks & chairs (clear navigation aisles!)
-	var d_idx := 0
-	for row in range(2):
-		for col in range(3):
-			var dx := -25.4 + col * 2.1
-			var dz := -26.4 + row * 2.4
-			_place_glb(cls, own, "Desk_%d" % d_idx, "props/school_desk.glb", Vector3(dx, 0.16, dz), Vector3(0, 180, 0), Vector3.ONE)
-			_place_glb(cls, own, "Chair_%d" % d_idx, "props/school_chair.glb", Vector3(dx, 0.16, dz + 0.55), Vector3(0, 180, 0))
-			if d_idx % 2 == 0:
-				_place_glb(cls, own, "DeskBook_%d" % d_idx, "props/books_stack.glb", Vector3(dx, 0.91, dz))
-			d_idx += 1
-	for i in range(4):
-		_place_glb(cls, own, "Chair_%d" % (6 + i), "props/school_chair.glb", Vector3(-25.8 + i * 1.8, 0.16, -20.8), Vector3(0, 180, 0))
-	_place_glb(cls, own, "ClassCabinet", "props/cabinet_school.glb", Vector3(-26.8, 0.16, -19.2), Vector3(0, 90, 0), Vector3.ONE, Vector3(1.1, 1.85, 0.46))
-	_place_glb(cls, own, "ClassBins", "props/waste_bin_pair.glb", Vector3(-19.2, 0.16, -19.2), Vector3(0, 180, 0))
-	var cls_light := OmniLight3D.new()
-	cls_light.name = "ClassCeilingLight"
-	cls_light.position = Vector3(-22.8, 3.3, -24.5)
-	cls_light.light_color = Color(1.0, 0.98, 0.92)
-	cls_light.light_energy = 1.6
-	cls_light.omni_range = 12.0
-	cls.add_child(cls_light)
-	cls_light.owner = own
+	_build_classroom_interior(cw, own, "Classroom_X1_Interior", "", 0.16, 0.0)
+	# Two more classrooms on 2F and two on 3F, same interior layout as Kelas X-1.
+	for spec in [
+		["Classroom_2A_Interior", "Kelas2A", "SignKelas2A", 3.74, 0.0, -23.1],
+		["Classroom_2B_Interior", "Kelas2B", "SignKelas2B", 3.74, -12.94, -33.5],
+		["Classroom_3A_Interior", "Kelas3A", "SignKelas3A", 7.34, 0.0, -23.1],
+		["Classroom_3B_Interior", "Kelas3B", "SignKelas3B", 7.34, -12.94, -33.5],
+	]:
+		_build_classroom_interior(cw, own, spec[0], spec[1], spec[3], spec[4])
+		_add_sign_panel(cw, own, spec[2], "sign_kelas.png", Vector2(1.9, 0.48), Vector3(-17.87, spec[3] + 2.95, spec[5]), Vector3(0, 90, 0))
 	# Multipurpose room furniture
 	_place_glb(cw, own, "PracticeTable1", "props/teacher_desk.glb", Vector3(-23.0, 0.16, -35.0), Vector3.ZERO, Vector3(1.6, 1, 1.2), Vector3(2.2, 0.78, 0.85))
 	_place_glb(cw, own, "PracticeTable2", "props/teacher_desk.glb", Vector3(-23.0, 0.16, -38.5), Vector3.ZERO, Vector3(1.6, 1, 1.2), Vector3(2.2, 0.78, 0.85))
@@ -904,8 +980,6 @@ func _build_school_campus(
 		for col in range(3):
 			_place_glb(cw, own, "PracticeChair_%d" % (row * 3 + col), "props/school_chair.glb", Vector3(-25.0 + col * 2.0, 0.16, -34.0 - row * 3.5), Vector3(0, 180, 0))
 	_add_sign_panel(cw, own, "PracticePosterK3", "poster_k3.png", Vector2(1.0, 1.32), Vector3(-27.62, 1.85, -36.5), Vector3(0, 90, 0))
-	# Restroom tiled floor marker
-	_add_box(cw, own, "RestroomFloor", Vector3(9.4, 0.18, 5.4), Vector3(-22.9, 0.09, -45.0), m_bath, false)
 
 	# 4. NORTH CONCRETE LANDMARK BUILDING (x: -26..+26, z: -62..-49, 4 floors!)
 	# Matches aerial photos 2 & 7!

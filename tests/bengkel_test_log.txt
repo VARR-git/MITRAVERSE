@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org
+
+=== PENGUJIAN OTOMATIS MINIGAME BENGKEL (2 MINIGAME + KAMERA BENGKEL) ===
+  [PASS] stasiun_bengkel.tscn berhasil dimuat
+  [PASS] MinigameManager memiliki tepat 2 minigame (Sambung Kabel & Pilih Perkakas)
+  [PASS] Kamera Minigame 1 berada di depan meja Bengkel IoT 2
+  [PASS] Kamera Minigame 3 berada di atas meja Bengkel IoT 2
+  [PASS] Pemilihan acak tidak pernah mengulang minigame yang sama 2x berturut-turut
+  [PASS] Minigame 1 panel_kabel terlihat (visible=true)
+  [PASS] Minigame 1 salah warna mengurangi waktu 3 detik
+  [PASS] Minigame 1 MENANG memicu OnMinigameFinished(true, >0)
+  [PASS] Minigame 1 KALAH memicu OnMinigameFinished(false, 0)
+  [PASS] Minigame 3 perkakas terlihat (visible=true)
+  [PASS] Minigame 3 skor 4/5 MENANG memicu OnMinigameFinished(true)
+  [PASS] Minigame 3 skor 2/5 KALAH memicu OnMinigameFinished(false)
+=== RINGKASAN MINIGAME BENGKEL: 12 LULUS, 0 GAGAL ===

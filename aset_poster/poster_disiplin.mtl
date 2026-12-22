@@ -1,0 +1,8 @@
+newmtl poster
+Kd 1 1 1
+map_Kd poster_disiplin.png
+newmtl akrilik
+Kd .85 .92 .95
+d .25
+newmtl baut
+Kd .7 .7 .72

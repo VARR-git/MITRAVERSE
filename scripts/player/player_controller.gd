@@ -42,6 +42,9 @@ func _ready() -> void:
 	if interact_sensor:
 		interact_sensor.area_entered.connect(_on_interact_area_changed)
 		interact_sensor.area_exited.connect(_on_interact_area_changed)
+	if spring_arm:
+		spring_arm.margin = 0.25
+	collision_mask |= 16 # Collide with front-road traffic cars without affecting NPCs
 
 
 func _find_animation_player(node: Node) -> void:

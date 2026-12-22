@@ -349,6 +349,8 @@ func _populate_questions() -> void:
 		field.add_theme_stylebox_override("normal", _make_card_style(Color(1, 1, 1), Color(0.74, 0.66, 0.48), 1, 5, 8, 4))
 		field.add_theme_stylebox_override("focus", _make_card_style(Color(1, 1, 1), NAVY, 2, 5, 8, 4))
 		field.text_changed.connect(_on_answer_changed)
+		var field_index := i
+		field.text_submitted.connect(func(_t: String): _on_answer_submitted(field_index))
 		row.add_child(field)
 		answer_fields.append(field)
 
@@ -371,6 +373,13 @@ func _update_finish_state() -> void:
 
 func _on_answer_changed(_text: String) -> void:
 	_update_finish_state()
+
+
+func _on_answer_submitted(index: int) -> void:
+	if index + 1 < answer_fields.size():
+		answer_fields[index + 1].grab_focus()
+	elif not finish_button.disabled:
+		_on_finish_pressed()
 
 
 func _on_finish_pressed() -> void:

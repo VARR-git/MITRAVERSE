@@ -528,11 +528,15 @@ func _show_daily_report(report: Dictionary) -> void:
 		feedback = "Besok, siapkan tas lebih awal agar tiba sebelum 06:45."
 	elif not report["morning_assembly"] or not report["afternoon_assembly"]:
 		feedback = "Besok, cek jadwal dan sisihkan waktu untuk menuju lapangan."
+	var math_str := "Belum dikerjakan"
+	if report.get("math_attempted", false):
+		math_str = "Nilai %d (Benar %d / 10)" % [int(report["math_score"]), int(report["math_correct"])]
 	_report_body.text = (
 		"Hari: %s\n\n" % report["day_name"] +
 		"• Kedatangan Sekolah: %s\n" % arr_str +
 		"• Apel Pagi: %s\n" % ("Hadir" if report["morning_assembly"] else "Terlewat") +
 		"• Sesi Kelas Diikuti: %d / 3\n" % report["class_sessions"] +
+		"• Gerakan 15 Menit (Matematika): %s\n" % math_str +
 		"• Kunjungan Kantin: %s\n" % ("Ya" if report["cafeteria_visited"] else "Tidak") +
 		"• Apel Sore: %s\n" % ("Hadir" if report["afternoon_assembly"] else "Terlewat") +
 		"• Tiba di Rumah: %s\n\n" % home_str +

@@ -1,7 +1,7 @@
 class_name NPCManager
 extends Node3D
-## Manages 24 reusable NPCs:
-##   - 16 Students (4 appearance variants)
+## Manages 64 reusable NPCs:
+##   - 56 Students (4 appearance variants)
 ##   - 6 Teachers (dark-blue dresscode!)
 ##   - 2 Staff (Security officer & Cafeteria worker)
 ## Follows exact user-requested daily schedule:
@@ -46,8 +46,31 @@ const WALK_ENTRY := Vector3(2.0, 0.12, 2.2)
 const PLAYER_ASSEMBLY_SLOT := Vector3(4.6, 0.10, -19.5)
 # Teacher 0 stands at the podium as the assembly leader (pembina apel).
 const PEMBINA_ASSEMBLY_SLOT := Vector3(-9.35, 0.10, -14.95)
+# Upper-floor levels and stairwell waypoints (matching Gedung C in game_world.tscn).
+const FLOOR_2_Y := 3.74
+const FLOOR_3_Y := 7.34
+const NORTH_ROOM_Z_SHIFT := -12.94
+const CORR_GF_NORTH := Vector3(-16.3, 0.16, -47.0)
+const OUTSIDE_STAIR_GF := Vector3(-13.5, 0.12, -47.0)
+const STAIR_A_BOTTOM := Vector3(-18.6, 0.16, -47.0)
+const STAIR_A_LANDING_N := Vector3(-23.7, 1.95, -47.0)
+const STAIR_A_LANDING_S := Vector3(-23.7, 1.95, -44.4)
+const STAIR_A_TOP := Vector3(-16.3, 3.74, -44.4)
+const CORR_2F_NORTH := Vector3(-16.3, 3.74, -47.0)
+const STAIR_B_BOTTOM := Vector3(-18.6, 3.74, -47.0)
+const STAIR_B_LANDING_N := Vector3(-23.7, 5.53, -47.0)
+const STAIR_B_LANDING_S := Vector3(-23.7, 5.53, -44.4)
+const STAIR_B_TOP := Vector3(-16.3, 7.34, -44.4)
+# 0 = Kelas X-1, 1 = Ruang Serbaguna, 2..5 = upstairs classrooms (2 per floor).
+const ROOM_FLOOR_Y := [0.16, 0.16, 3.74, 3.74, 7.34, 7.34]
+const ROOM_DOOR_Z := [-23.1, -33.5, -23.1, -33.5, -23.1, -33.5]
 # Stagger departures so travel time brings small groups through the gate.
-const STUDENT_DEPARTURES := [330, 335, 339, 336, 336, 347, 351, 351, 358, 363, 363, 369, 368, 372, 368, 371]
+const STUDENT_DEPARTURES := [
+	330, 335, 339, 336, 336, 347, 351, 351, 358, 363, 363, 369, 368, 372, 368, 371,
+	310, 310, 311, 311, 312, 312, 313, 313, 314, 314, 315, 315, 316, 316, 317, 317,
+	318, 318, 319, 319, 320, 320, 321, 321, 322, 322, 323, 323, 324, 324, 325, 325,
+	326, 326, 327, 327, 328, 328, 329, 329,
+]
 
 @export var npc_scene: PackedScene
 
@@ -73,12 +96,17 @@ func _ready() -> void:
 
 
 func _build_slots() -> void:
-	# 16 Student assembly slots (4 rows x 4 cols) facing West (+90 deg = toward flagpole & main building)
-	for row in range(4):
-		for col in range(4):
-			assembly_slots.append(Vector3(-3.8 + col * 2.1, 0.10, -19.5 + row * 2.2))
-	# 17th slot stays empty for the player.
+	# 56 Student assembly slots (8 rows x 7 cols) facing West (+90 deg = toward flagpole & main building)
+	var grid_slots: Array[Vector3] = []
+	for row in range(8):
+		for col in range(7):
+			grid_slots.append(Vector3(-4.6 + col * 2.1, 0.10, -22.8 + row * 2.4))
+	# The 17th slot stays empty for the player; the rest of the grid seats the other students.
+	for i in range(16):
+		assembly_slots.append(grid_slots[i])
 	assembly_slots.append(PLAYER_ASSEMBLY_SLOT)
+	for i in range(16, grid_slots.size()):
+		assembly_slots.append(grid_slots[i])
 
 	# 6 Teacher assembly slots neatly facing students (East, -90 deg)
 	for i in range(6):
@@ -101,11 +129,20 @@ func _build_slots() -> void:
 		classroom_slots.append({"pos": Vector3(-25.0 + i * 2.0, 0.16, -34.0), "room": 1, "yaw": 0.0})
 	for i in range(3):
 		classroom_slots.append({"pos": Vector3(-25.0 + i * 2.0, 0.16, -37.5), "room": 1, "yaw": 0.0})
+	# Students 16..55 -> 10 seats in each upstairs classroom, matching its Kelas X-1 furniture layout.
+	for room in range(2, 6):
+		var fy: float = FLOOR_2_Y if room < 4 else FLOOR_3_Y
+		var z_shift: float = 0.0 if room % 2 == 0 else NORTH_ROOM_Z_SHIFT
+		for row in range(2):
+			for col in range(3):
+				classroom_slots.append({"pos": Vector3(-25.4 + col * 2.1, fy, -26.4 + row * 2.4 + 0.55 + z_shift), "room": room, "yaw": 0.0})
+		for i in range(4):
+			classroom_slots.append({"pos": Vector3(-25.8 + i * 1.8, fy, -20.8 + z_shift), "room": room, "yaw": 0.0})
 
 	# Desk 5 / Chair 5 is reserved for the player's math worksheet; student 5 stands at the rear aisle.
 	classroom_slots[5] = {"pos": Vector3(-19.4, 0.16, -21.6), "room": 0, "yaw": 0.0, "stand": true}
 
-	for i in range(16):
+	for i in range(classroom_slots.size()):
 		_student_rooms.append(classroom_slots[i]["room"])
 
 	# Teacher classroom positions (Kelas X-1, Ruang Serbaguna, Corridor, Admin)
@@ -140,6 +177,9 @@ func _build_slots() -> void:
 		{"pos": classroom_slots[0]["pos"], "area": "class", "state": NPCController.BehaviorState.SITTING, "yaw": 0.0},
 		{"pos": classroom_slots[2]["pos"], "area": "class", "state": NPCController.BehaviorState.SITTING, "yaw": 0.0},
 	]
+	# The 40 upstairs students stay at their own desks during breaks.
+	for i in range(16, 56):
+		break_slots.append({"pos": classroom_slots[i]["pos"], "area": "class", "state": NPCController.BehaviorState.SITTING, "yaw": 0.0})
 
 	# Residential home destinations for 16:00 dismissal!
 	home_destinations = [
@@ -162,9 +202,14 @@ func _spawn_all_npcs() -> void:
 
 	var student_names := [
 		"Budi", "Raka", "Siti", "Nadia", "Dimas", "Fajar", "Ayu", "Rina",
-		"Arif", "Bagas", "Dewi", "Intan", "Tegar", "Farah", "Gilang", "Putri"
+		"Arif", "Bagas", "Dewi", "Intan", "Tegar", "Farah", "Gilang", "Putri",
+		"Adi", "Bima", "Citra", "Dani", "Eka", "Fira", "Galih", "Hana",
+		"Indra", "Jihan", "Kamil", "Laila", "Miko", "Nisa", "Oscar", "Puspita",
+		"Qori", "Rafi", "Salsa", "Taufik", "Umar", "Vina", "Wawan", "Yuni",
+		"Zaki", "Alya", "Bayu", "Clara", "Diki", "Erna", "Farhan", "Gita",
+		"Hendra", "Ika", "Joko", "Kartika", "Lutfi", "Maya", "Naufal", "Olivia",
 	]
-	for i in range(16):
+	for i in range(student_names.size()):
 		var npc := npc_scene.instantiate() as NPCController
 		add_child(npc)
 		npc.setup_model(load(STUDENT_MODELS[i % STUDENT_MODELS.size()]), student_names[i], "student")
@@ -208,7 +253,11 @@ func _walkway_route(from_pos: Vector3, to_pos: Vector3) -> Array[Vector3]:
 	var from_east := from_pos.x > 9.0
 	var to_east := to_pos.x > 9.0
 	var pts: Array[Vector3] = []
-	pts.append(_walkway_point(WALK_EAST_X if from_east else WALK_WEST_X, from_pos.z))
+	if not from_east and from_pos.x > -9.0:
+		# Inside the courtyard: reach the walkway via the clear south-west corner (board & flagpole sit near its middle).
+		pts.append(_walkway_point(WALK_WEST_X, WALK_SOUTH_Z))
+	else:
+		pts.append(_walkway_point(WALK_EAST_X if from_east else WALK_WEST_X, from_pos.z))
 	if from_east != to_east:
 		var cross_z := WALK_NORTH_Z if (from_pos.z + to_pos.z) * 0.5 < -18.0 else WALK_SOUTH_Z
 		pts.append(Vector3(WALK_EAST_X if from_east else WALK_WEST_X, WALK_Y, cross_z))
@@ -234,6 +283,87 @@ func _walkway_to_gate(from_pos: Vector3) -> Array[Vector3]:
 
 func _classroom_arrival_state(slot: Dictionary) -> int:
 	return NPCController.BehaviorState.IDLE if slot.get("stand", false) else NPCController.BehaviorState.SITTING
+
+
+func _student_assembly_slot(i: int) -> Vector3:
+	return assembly_slots[i] if i < 16 else assembly_slots[i + 1]
+
+
+func _is_inside_own_room(i: int, pos: Vector3) -> bool:
+	var room := _student_rooms[i]
+	if absf(pos.y - float(ROOM_FLOOR_Y[room])) > 1.2 or pos.x > -18.2 or pos.x < -28.2:
+		return false
+	var north_side := room == 1 or room == 3 or room == 5
+	return pos.z > (-43.3 if north_side else -30.6) and pos.z < -30.7
+
+
+func _stair_up_points(target_floor: int) -> Array[Vector3]:
+	var pts: Array[Vector3] = [STAIR_A_BOTTOM, STAIR_A_LANDING_N, STAIR_A_LANDING_S, STAIR_A_TOP]
+	if target_floor >= 3:
+		pts.append(CORR_2F_NORTH)
+		pts.append(STAIR_B_BOTTOM)
+		pts.append(STAIR_B_LANDING_N)
+		pts.append(STAIR_B_LANDING_S)
+		pts.append(STAIR_B_TOP)
+	return pts
+
+
+func _stair_down_points(room: int) -> Array[Vector3]:
+	var pts: Array[Vector3] = []
+	if room >= 4:
+		pts.append(STAIR_B_TOP)
+		pts.append(STAIR_B_LANDING_S)
+		pts.append(STAIR_B_LANDING_N)
+		pts.append(CORR_2F_NORTH)
+	pts.append(STAIR_A_TOP)
+	pts.append(STAIR_A_LANDING_S)
+	pts.append(STAIR_A_LANDING_N)
+	pts.append(CORR_GF_NORTH)
+	pts.append(OUTSIDE_STAIR_GF)
+	return pts
+
+
+func _route_to_own_seat(i: int, from_pos: Vector3) -> Array[Vector3]:
+	var room := _student_rooms[i]
+	var seat: Vector3 = classroom_slots[i]["pos"]
+	if _is_inside_own_room(i, from_pos):
+		return [seat]
+	var pts: Array[Vector3] = []
+	if room <= 1:
+		var door_out := DOOR_X1_OUT if room == 0 else DOOR_PRAC_OUT
+		var door_in := DOOR_X1_IN if room == 0 else DOOR_PRAC_IN
+		pts.append_array(_walkway_route(from_pos, Vector3(-13.5, WALK_Y, door_out.z)))
+		pts.append(Vector3(-13.5, WALK_Y, door_out.z))
+		pts.append(door_out)
+		pts.append(door_in)
+		pts.append(seat)
+		return pts
+	pts.append_array(_walkway_route(from_pos, OUTSIDE_STAIR_GF))
+	pts.append(OUTSIDE_STAIR_GF)
+	pts.append(CORR_GF_NORTH)
+	pts.append_array(_stair_up_points(2 if room < 4 else 3))
+	var fy: float = ROOM_FLOOR_Y[room]
+	pts.append(Vector3(-16.3, fy, ROOM_DOOR_Z[room]))
+	pts.append(Vector3(-19.0, fy, ROOM_DOOR_Z[room]))
+	pts.append(seat)
+	return pts
+
+
+func _exit_route_from_seat(i: int) -> Array[Vector3]:
+	var room := _student_rooms[i]
+	var pts: Array[Vector3] = []
+	if room <= 1:
+		var door_in := DOOR_X1_IN if room == 0 else DOOR_PRAC_IN
+		var door_out := DOOR_X1_OUT if room == 0 else DOOR_PRAC_OUT
+		pts.append(door_in)
+		pts.append(door_out)
+		pts.append(Vector3(-13.5, WALK_Y, door_out.z))
+		return pts
+	var fy: float = ROOM_FLOOR_Y[room]
+	pts.append(Vector3(-19.0, fy, ROOM_DOOR_Z[room]))
+	pts.append(Vector3(-16.4, fy, ROOM_DOOR_Z[room]))
+	pts.append_array(_stair_down_points(room))
+	return pts
 
 
 func set_students_marching(active: bool) -> void:
@@ -263,19 +393,39 @@ func is_students_marching() -> bool:
 func _path_to_classroom(i: int, from_pos: Vector3) -> Array[Vector3]:
 	var pts: Array[Vector3] = []
 	var room := _student_rooms[i]
-	var door_out := DOOR_X1_OUT if room == 0 else DOOR_PRAC_OUT
-	var door_in := DOOR_X1_IN if room == 0 else DOOR_PRAC_IN
-	# Enter along the perimeter walkways instead of crossing the courtyard center.
+	var seat: Vector3 = classroom_slots[i]["pos"]
+	if room <= 1:
+		var door_out := DOOR_X1_OUT if room == 0 else DOOR_PRAC_OUT
+		var door_in := DOOR_X1_IN if room == 0 else DOOR_PRAC_IN
+		# Enter along the perimeter walkways instead of crossing the courtyard center.
+		if from_pos.x > -14.0:
+			if from_pos.z > WALK_SOUTH_Z:
+				pts.append(WALK_ENTRY)
+			# Enter via the south-west corner so the route stays on the clear walkway strip.
+			pts.append(_walkway_point(WALK_WEST_X, WALK_SOUTH_Z))
+			pts.append(_walkway_point(WALK_WEST_X, door_out.z))
+			pts.append(Vector3(-13.5, 0.12, door_out.z))
+		if from_pos.x > -18.0:
+			pts.append(door_out)
+			pts.append(door_in)
+		pts.append(seat)
+		return pts
+	# Upstairs classrooms: a student already in the room just returns to their seat.
+	if _is_inside_own_room(i, from_pos):
+		return [seat]
+	# Otherwise follow the west walkway to the stairwell, climb, and enter the room.
 	if from_pos.x > -14.0:
 		if from_pos.z > WALK_SOUTH_Z:
 			pts.append(WALK_ENTRY)
-		pts.append(_walkway_point(WALK_WEST_X, from_pos.z))
-		pts.append(_walkway_point(WALK_WEST_X, door_out.z))
-		pts.append(Vector3(-13.5, 0.12, door_out.z))
-	if from_pos.x > -18.0:
-		pts.append(door_out)
-		pts.append(door_in)
-	pts.append(classroom_slots[i]["pos"])
+		pts.append(_walkway_point(WALK_WEST_X, WALK_SOUTH_Z))
+		pts.append(_walkway_point(WALK_WEST_X, STAIR_A_BOTTOM.z))
+		pts.append(OUTSIDE_STAIR_GF)
+	pts.append(CORR_GF_NORTH)
+	pts.append_array(_stair_up_points(2 if room < 4 else 3))
+	var fy: float = ROOM_FLOOR_Y[room]
+	pts.append(Vector3(-16.3, fy, ROOM_DOOR_Z[room]))
+	pts.append(Vector3(-19.0, fy, ROOM_DOOR_Z[room]))
+	pts.append(seat)
 	return pts
 
 
@@ -283,14 +433,22 @@ func _path_from_class_to_target(i: int, from_pos: Vector3, final_pos: Vector3) -
 	var pts: Array[Vector3] = []
 	var room := _student_rooms[i]
 	var route_from := from_pos
-	# Only exit doorway if actually inside the classroom!
-	if from_pos.x < -18.0:
-		var door_in := DOOR_X1_IN if room == 0 else DOOR_PRAC_IN
-		var door_out := DOOR_X1_OUT if room == 0 else DOOR_PRAC_OUT
-		pts.append(door_in)
-		pts.append(door_out)
-		pts.append(Vector3(-13.5, 0.12, door_out.z))
-		route_from = Vector3(-13.5, WALK_Y, door_out.z)
+	if room <= 1:
+		# Only exit doorway if actually inside the classroom!
+		if from_pos.x < -18.0:
+			var door_in := DOOR_X1_IN if room == 0 else DOOR_PRAC_IN
+			var door_out := DOOR_X1_OUT if room == 0 else DOOR_PRAC_OUT
+			pts.append(door_in)
+			pts.append(door_out)
+			pts.append(Vector3(-13.5, 0.12, door_out.z))
+			route_from = Vector3(-13.5, WALK_Y, door_out.z)
+	else:
+		var fy: float = ROOM_FLOOR_Y[room]
+		if from_pos.x < -18.0 and absf(from_pos.y - fy) < 1.5:
+			pts.append(Vector3(-19.0, fy, ROOM_DOOR_Z[room]))
+			pts.append(Vector3(-16.4, fy, ROOM_DOOR_Z[room]))
+		pts.append_array(_stair_down_points(room))
+		route_from = OUTSIDE_STAIR_GF
 	pts.append_array(_walkway_route(route_from, final_pos))
 	pts.append(final_pos)
 	return pts
@@ -305,7 +463,7 @@ func _dispatch_morning_students(minute: int) -> void:
 			continue
 		student.show()
 		var path: Array[Vector3] = [ROAD_EW_MID, GATE_MID]
-		path.append_array(_path_to_classroom(i, student.global_position))
+		path.append_array(_path_to_classroom(i, GATE_MID))
 		var slot := classroom_slots[i]
 		student.navigate_path(path, NPCController.BehaviorState.MOVING_TO_CLASSROOM, _classroom_arrival_state(slot), slot["yaw"], 3.6)
 
@@ -327,7 +485,7 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 		"home_morning":
 			for i in range(students.size()):
 				var st := students[i]
-				st.snap_to(home_destinations[i], NPCController.BehaviorState.IDLE)
+				st.snap_to(home_destinations[i % home_destinations.size()], NPCController.BehaviorState.IDLE)
 				st.wear_backpack()
 				st.hide()
 			for idx in range(teachers.size()):
@@ -338,7 +496,8 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 			# Walk out of classrooms briskly to gather at the assembly field.
 			for i in range(students.size()):
 				var st := students[i]
-				var p := _path_from_class_to_target(i, st.global_position, assembly_slots[i])
+				var asm_slot := _student_assembly_slot(i)
+				var p := _path_from_class_to_target(i, st.global_position, asm_slot)
 				st.navigate_path(p, NPCController.BehaviorState.MOVING_TO_ASSEMBLY, NPCController.BehaviorState.ASSEMBLY_STANDING, west_yaw, 5.2)
 			for idx in range(teachers.size()):
 				var t := teachers[idx]
@@ -371,8 +530,11 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 				var bs := break_slots[i]
 				var pts: Array[Vector3]
 				if bs["area"] == "class":
-					pts = _path_to_classroom(0, st.global_position)
-					pts[-1] = bs["pos"]
+					if _is_inside_own_room(i, st.global_position):
+						pts = []
+						pts.append(bs["pos"])
+					else:
+						pts = _path_from_class_to_target(i, st.global_position, bs["pos"])
 				elif bs["area"] == "balcony":
 					pts = []
 					if st.global_position.x < -18.0:
@@ -397,18 +559,10 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 			# 16:00: students collect their backpack from their classroom desk, then everyone walks home.
 			for i in range(students.size()):
 				var st := students[i]
-				var room := _student_rooms[i]
-				var door_in := DOOR_X1_IN if room == 0 else DOOR_PRAC_IN
-				var door_out := DOOR_X1_OUT if room == 0 else DOOR_PRAC_OUT
-				var p: Array[Vector3] = _walkway_route(st.global_position, Vector3(-13.5, WALK_Y, door_out.z))
-				p.append(Vector3(-13.5, WALK_Y, door_out.z))
-				p.append(door_out)
-				p.append(door_in)
-				p.append(classroom_slots[i]["pos"])
-				p.append(door_in)
-				p.append(door_out)
-				p.append(Vector3(-13.5, WALK_Y, door_out.z))
-				p.append_array(_walkway_to_gate(Vector3(-13.5, WALK_Y, door_out.z)))
+				var p: Array[Vector3] = _route_to_own_seat(i, st.global_position)
+				p.append_array(_exit_route_from_seat(i))
+				var outside := OUTSIDE_STAIR_GF if _student_rooms[i] >= 2 else Vector3(-13.5, WALK_Y, (DOOR_X1_OUT if _student_rooms[i] == 0 else DOOR_PRAC_OUT).z)
+				p.append_array(_walkway_to_gate(outside))
 				p.append(home_destinations[i % home_destinations.size()])
 				st.navigate_path(p, NPCController.BehaviorState.LEAVING_SCHOOL, NPCController.BehaviorState.IDLE, deg_to_rad(180), 4.2)
 			for idx in range(teachers.size()):

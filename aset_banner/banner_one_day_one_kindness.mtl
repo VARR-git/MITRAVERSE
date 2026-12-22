@@ -1,0 +1,5 @@
+newmtl papan
+Kd .75 .75 .78
+newmtl desain
+Kd 1 1 1
+map_Kd banner_one_day_one_kindness.png

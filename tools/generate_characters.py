@@ -261,25 +261,34 @@ def generate_character(filepath, cfg):
         add_bone_part(m_pants, make_lathe(skirt_prof, (hx, hy, hz), scale_xz=(1.04, 0.90), segs=20), 1)
 
     # ---- SPINE & TORSO (bone 2 & 3) ----
+    torso_mat = m_pants if cfg.get("vest", False) else m_shirt
     sx, sy, sz = bpos(2)
     waist_prof = [(0.118 * s, -0.04 * s), (0.124 * s, 0.08 * s), (0.136 * s, 0.18 * s)]
-    add_bone_part(m_shirt, make_lathe(waist_prof, (sx, sy, sz), scale_xz=(1.06, 0.76), segs=16), 2)
+    add_bone_part(torso_mat, make_lathe(waist_prof, (sx, sy, sz), scale_xz=(1.06, 0.76), segs=16), 2)
 
     cx, cy, cz = bpos(3)
     chest_prof = [(0.135 * s, -0.02 * s), (0.155 * s, 0.08 * s), (0.168 * s, 0.155 * s), (0.105 * s, 0.195 * s)]
-    add_bone_part(m_shirt, make_lathe(chest_prof, (cx, cy, cz), scale_xz=(1.08, 0.74), segs=16), 3)
-    # Collar
+    add_bone_part(torso_mat, make_lathe(chest_prof, (cx, cy, cz), scale_xz=(1.08, 0.74), segs=16), 3)
+    # White V-neck shirt front visible inside the black vest!
+    if cfg.get("vest", False):
+        add_bone_part(m_shirt, make_box(0.088 * s, 0.125 * s, 0.026 * s, (cx, cy + 0.138 * s, cz + 0.108 * s)), 3)
+        # Small white nametag on right chest + yellow/orange pins on left chest (matching reference photo!)
+        add_bone_part(m_sole, make_box(0.044 * s, 0.015 * s, 0.008 * s, (cx - 0.082 * s, cy + 0.105 * s, cz + 0.122 * s)), 3)
+        add_bone_part(m_buckle, make_cylinder(0.018 * s, 0.018 * s, 0.008 * s, (cx + 0.095 * s, cy + 0.098 * s, cz + 0.122 * s), rot=(math.pi / 2, 0, 0), segs=12), 3)
+        add_bone_part(m_accent, make_cylinder(0.016 * s, 0.016 * s, 0.008 * s, (cx + 0.062 * s, cy + 0.100 * s, cz + 0.124 * s), rot=(math.pi / 2, 0, 0), segs=12), 3)
+    # Collar (always crisp white shirt collar)
     add_bone_part(m_shirt, make_cylinder(0.062 * s, 0.068 * s, 0.042 * s, (cx, cy + 0.185 * s, cz), segs=14), 3)
     # Tie / lanyard accent (offset cleanly outside shirt chest to prevent z-fighting)
     if cfg.get("tie", True):
-        add_bone_part(m_accent, make_box(0.038 * s, 0.032 * s, 0.022 * s, (cx, cy + 0.16 * s, cz + 0.118 * s)), 3)
-        add_bone_part(m_accent, make_box(0.044 * s, 0.21 * s, 0.016 * s, (cx, cy + 0.05 * s, cz + 0.130 * s), rot=(-0.03, 0, 0)), 3)
+        add_bone_part(m_accent, make_box(0.038 * s, 0.032 * s, 0.022 * s, (cx, cy + 0.16 * s, cz + 0.122 * s)), 3)
+        add_bone_part(m_accent, make_box(0.044 * s, 0.21 * s, 0.016 * s, (cx, cy + 0.05 * s, cz + 0.132 * s), rot=(-0.03, 0, 0)), 3)
     if cfg.get("lanyard", True):
-        add_bone_part(m_accent, make_box(0.014 * s, 0.16 * s, 0.008 * s, (cx + 0.050 * s, cy + 0.10 * s, cz + 0.126 * s), rot=(0, 0, 0.22)), 3)
-        add_bone_part(m_accent, make_box(0.014 * s, 0.16 * s, 0.008 * s, (cx - 0.050 * s, cy + 0.10 * s, cz + 0.126 * s), rot=(0, 0, -0.22)), 3)
-        add_bone_part(m_sole, make_box(0.054 * s, 0.072 * s, 0.010 * s, (cx, cy - 0.005 * s, cz + 0.132 * s)), 3)
+        add_bone_part(m_accent, make_box(0.014 * s, 0.16 * s, 0.008 * s, (cx + 0.050 * s, cy + 0.10 * s, cz + 0.128 * s), rot=(0, 0, 0.22)), 3)
+        add_bone_part(m_accent, make_box(0.014 * s, 0.16 * s, 0.008 * s, (cx - 0.050 * s, cy + 0.10 * s, cz + 0.128 * s), rot=(0, 0, -0.22)), 3)
+        add_bone_part(m_sole, make_box(0.054 * s, 0.072 * s, 0.010 * s, (cx, cy - 0.005 * s, cz + 0.134 * s)), 3)
     # Chest pocket
-    add_bone_part(m_shirt, make_box(0.056 * s, 0.060 * s, 0.012 * s, (cx + 0.075 * s, cy + 0.07 * s, cz + 0.108 * s)), 3)
+    if not cfg.get("vest", False):
+        add_bone_part(m_shirt, make_box(0.056 * s, 0.060 * s, 0.012 * s, (cx + 0.075 * s, cy + 0.07 * s, cz + 0.108 * s)), 3)
 
     # Backpack (for students!)
     if cfg.get("has_backpack", False):
@@ -330,17 +339,24 @@ def generate_character(filepath, cfg):
         add_bone_part(m_glass, make_box(0.028 * s, 0.006 * s, 0.008 * s, (fx, head_cy + 0.016 * s, fz + 0.108 * s)), 5)
 
     # Hair / Hijab / Cap
+    style = cfg.get("hair_style", "short")
     if cfg.get("hijab", False):
         add_bone_part(m_hijab, make_uv_sphere(0.118 * s, 0.132 * s, 0.122 * s, (fx, head_cy + 0.008 * s, fz - 0.014 * s), segs=16, rings=12), 5)
         add_bone_part(m_hijab, make_cylinder(0.138 * s, 0.088 * s, 0.135 * s, (nx, ny + 0.015 * s, nz - 0.01 * s), segs=16), 4)
         add_bone_part(m_hijab, make_uv_sphere(0.145 * s, 0.085 * s, 0.115 * s, (cx, cy + 0.155 * s, cz + 0.01 * s), segs=14, rings=8), 3)
+    elif style == "bald":
+        # Botak licin — clean smooth bare scalp (no hair mesh!)
+        pass
+    elif style == "buzz":
+        # Neat close-cropped SMK buzz cut (tight to scalp, no long fringe)
+        add_bone_part(m_hair, make_uv_sphere(0.104 * s, 0.092 * s, 0.110 * s, (fx, head_cy + 0.032 * s, fz - 0.010 * s), segs=16, rings=10), 5)
+        add_bone_part(m_hair, make_uv_sphere(0.098 * s, 0.078 * s, 0.074 * s, (fx, head_cy - 0.004 * s, fz - 0.044 * s), segs=12, rings=8), 5)
     else:
         # Crown hair
         add_bone_part(m_hair, make_uv_sphere(0.110 * s, 0.098 * s, 0.116 * s, (fx, head_cy + 0.042 * s, fz - 0.012 * s), segs=16, rings=10), 5)
         # Back hair volume
         add_bone_part(m_hair, make_uv_sphere(0.106 * s, 0.092 * s, 0.082 * s, (fx, head_cy - 0.008 * s, fz - 0.056 * s), segs=12, rings=8), 5)
         # Styled front fringe
-        style = cfg.get("hair_style", "short")
         if style == "short":
             add_bone_part(m_hair, make_uv_sphere(0.088 * s, 0.044 * s, 0.046 * s, (fx, head_cy + 0.088 * s, fz + 0.068 * s), rot=(0.3, 0, -0.1), segs=12, rings=6), 5)
         elif style == "parted":
@@ -396,44 +412,48 @@ def generate_character(filepath, cfg):
 def main():
     print("Generating rigged & animated GLB characters...")
     configs = [
-        # Player (SMK Mitra Industri student — crisp white shirt, navy trousers, red tie, blue backpack)
+        # Player (SMK Mitra Industri MM2100 uniform: white long sleeves, black vest, black trousers, red tie & lanyard, buzz cut)
         (os.path.join(ROOT, "player", "player_student.glb"), {
             "name": "PlayerStudent", "scale": 1.0,
-            "skin": (0.86, 0.67, 0.52, 1.0), "shirt": (0.95, 0.96, 0.98, 1.0),
-            "pants": (0.14, 0.22, 0.38, 1.0), "hair": (0.10, 0.08, 0.07, 1.0),
-            "accent": (0.76, 0.16, 0.16, 1.0), "backpack": (0.16, 0.28, 0.52, 1.0),
-            "backpack_trim": (0.82, 0.22, 0.22, 1.0), "has_backpack": True, "hair_style": "short",
+            "skin": (0.86, 0.67, 0.52, 1.0), "shirt": (0.96, 0.97, 0.99, 1.0),
+            "pants": (0.09, 0.09, 0.11, 1.0), "hair": (0.09, 0.08, 0.07, 1.0),
+            "accent": (0.80, 0.14, 0.14, 1.0), "backpack": (0.14, 0.24, 0.46, 1.0),
+            "backpack_trim": (0.82, 0.20, 0.20, 1.0), "has_backpack": True,
+            "vest": True, "long_sleeve": True, "hair_style": "buzz",
         }),
-        # Student variants (4 distinct!)
+        # Student variants (SMK Mitra Industri dresscode: black vest, white long sleeves, red tie/lanyard; buzz cut, botak licin, white hijab, ponytail)
         (os.path.join(ROOT, "students", "student_male_a.glb"), {
             "name": "StudentMaleA", "scale": 1.01,
-            "skin": (0.82, 0.62, 0.47, 1.0), "shirt": (0.94, 0.95, 0.97, 1.0),
-            "pants": (0.34, 0.38, 0.44, 1.0), "hair": (0.12, 0.09, 0.07, 1.0),
-            "accent": (0.16, 0.34, 0.64, 1.0), "backpack": (0.18, 0.22, 0.28, 1.0),
-            "backpack_trim": (0.28, 0.48, 0.72, 1.0), "has_backpack": True, "hair_style": "short",
+            "skin": (0.82, 0.62, 0.47, 1.0), "shirt": (0.96, 0.97, 0.99, 1.0),
+            "pants": (0.09, 0.09, 0.11, 1.0), "hair": (0.10, 0.08, 0.07, 1.0),
+            "accent": (0.80, 0.14, 0.14, 1.0), "backpack": (0.16, 0.20, 0.26, 1.0),
+            "backpack_trim": (0.28, 0.48, 0.72, 1.0), "has_backpack": True,
+            "vest": True, "long_sleeve": True, "hair_style": "buzz",
         }),
         (os.path.join(ROOT, "students", "student_male_b.glb"), {
             "name": "StudentMaleB", "scale": 0.98,
-            "skin": (0.89, 0.72, 0.56, 1.0), "shirt": (0.94, 0.96, 0.97, 1.0),
-            "pants": (0.14, 0.22, 0.38, 1.0), "hair": (0.18, 0.13, 0.09, 1.0),
-            "accent": (0.76, 0.18, 0.18, 1.0), "backpack": (0.20, 0.38, 0.26, 1.0),
-            "backpack_trim": (0.80, 0.66, 0.26, 1.0), "has_backpack": True, "hair_style": "parted",
+            "skin": (0.88, 0.70, 0.55, 1.0), "shirt": (0.96, 0.97, 0.99, 1.0),
+            "pants": (0.09, 0.09, 0.11, 1.0), "hair": (0.10, 0.08, 0.07, 1.0),
+            "accent": (0.80, 0.14, 0.14, 1.0), "backpack": (0.18, 0.34, 0.24, 1.0),
+            "backpack_trim": (0.80, 0.66, 0.26, 1.0), "has_backpack": True,
+            "vest": True, "long_sleeve": True, "hair_style": "bald", # botak licin!
         }),
         (os.path.join(ROOT, "students", "student_female_a.glb"), {
             "name": "StudentFemaleA", "scale": 0.94,
-            "skin": (0.88, 0.70, 0.55, 1.0), "shirt": (0.95, 0.96, 0.98, 1.0),
-            "pants": (0.14, 0.22, 0.38, 1.0), "hair": (0.10, 0.08, 0.07, 1.0),
-            "accent": (0.74, 0.18, 0.18, 1.0), "backpack": (0.52, 0.18, 0.24, 1.0),
-            "backpack_trim": (0.85, 0.72, 0.66, 1.0), "has_backpack": True,
-            "hijab": True, "skirt": True, "long_sleeve": True, "hijab_color": (0.95, 0.95, 0.97, 1.0),
+            "skin": (0.88, 0.70, 0.55, 1.0), "shirt": (0.96, 0.97, 0.99, 1.0),
+            "pants": (0.09, 0.09, 0.11, 1.0), "hair": (0.10, 0.08, 0.07, 1.0),
+            "accent": (0.80, 0.14, 0.14, 1.0), "backpack": (0.50, 0.16, 0.22, 1.0),
+            "backpack_trim": (0.86, 0.74, 0.68, 1.0), "has_backpack": True,
+            "vest": True, "hijab": True, "skirt": False, "long_sleeve": True,
+            "hijab_color": (0.98, 0.98, 0.99, 1.0), # hijab putih!
         }),
         (os.path.join(ROOT, "students", "student_female_b.glb"), {
             "name": "StudentFemaleB", "scale": 0.95,
-            "skin": (0.84, 0.65, 0.50, 1.0), "shirt": (0.95, 0.96, 0.97, 1.0),
-            "pants": (0.35, 0.39, 0.45, 1.0), "hair": (0.10, 0.07, 0.06, 1.0),
-            "accent": (0.16, 0.40, 0.62, 1.0), "backpack": (0.16, 0.44, 0.46, 1.0),
+            "skin": (0.84, 0.65, 0.50, 1.0), "shirt": (0.96, 0.97, 0.99, 1.0),
+            "pants": (0.09, 0.09, 0.11, 1.0), "hair": (0.10, 0.07, 0.06, 1.0),
+            "accent": (0.80, 0.14, 0.14, 1.0), "backpack": (0.16, 0.42, 0.46, 1.0),
             "backpack_trim": (0.90, 0.86, 0.72, 1.0), "has_backpack": True,
-            "skirt": True, "hair_style": "ponytail",
+            "vest": True, "skirt": False, "long_sleeve": True, "hair_style": "ponytail",
         }),
         # Teachers (dark-blue dresscode as requested!)
         (os.path.join(ROOT, "teachers", "teacher_male.glb"), {

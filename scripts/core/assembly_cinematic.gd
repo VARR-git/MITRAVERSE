@@ -37,6 +37,8 @@ var _camera: Camera3D
 var _overlay: CanvasLayer
 var _lbl_shot_title: Label
 var _lbl_line: Label
+var _fade_rect: ColorRect
+var _progress_bar: ColorRect
 var _playing: bool = false
 var _elapsed: float = 0.0
 var _active_shot: int = -1
@@ -60,6 +62,12 @@ func _build_overlay() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(root)
+
+	_fade_rect = ColorRect.new()
+	_fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_fade_rect)
 
 	var top_bar := ColorRect.new()
 	top_bar.color = Color(0.02, 0.03, 0.05, 0.9)
@@ -108,6 +116,14 @@ func _build_overlay() -> void:
 	_lbl_line.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
 	root.add_child(_lbl_line)
 
+	_progress_bar = ColorRect.new()
+	_progress_bar.color = Color(0.95, 0.80, 0.42, 0.85)
+	_progress_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_progress_bar.offset_top = -5.0
+	_progress_bar.offset_bottom = 0.0
+	_progress_bar.offset_right = 0.0
+	root.add_child(_progress_bar)
+
 
 func start() -> void:
 	if _playing:
@@ -154,8 +170,20 @@ func _process(delta: float) -> void:
 		_finish()
 		return
 	var shot_index := mini(int(_elapsed / SHOT_DURATION), SHOTS.size() - 1)
-	var t := clampf(fmod(_elapsed, SHOT_DURATION) / SHOT_DURATION, 0.0, 1.0)
+	var shot_time := fmod(_elapsed, SHOT_DURATION)
+	var t := clampf(shot_time / SHOT_DURATION, 0.0, 1.0)
 	_apply_shot(shot_index, smoothstep(0.0, 1.0, t))
+	# Smooth cinematic fade in/out at shot boundaries
+	var fade_alpha := 0.0
+	if shot_time < 0.28:
+		fade_alpha = 1.0 - (shot_time / 0.28)
+	elif shot_time > SHOT_DURATION - 0.28:
+		fade_alpha = (shot_time - (SHOT_DURATION - 0.28)) / 0.28
+	if _fade_rect:
+		_fade_rect.color.a = clampf(fade_alpha * 0.72, 0.0, 0.72)
+	if _progress_bar:
+		var vp_w := get_viewport().get_visible_rect().size.x
+		_progress_bar.offset_right = vp_w * clampf(_elapsed / total, 0.0, 1.0)
 
 
 func _apply_shot(index: int, t: float) -> void:

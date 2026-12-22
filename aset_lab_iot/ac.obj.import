@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://4xecis1b18cc"
+path="res://.godot/imported/ac.obj-b801188c6efbddda32d40682f135590c.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ac.obj-b801188c6efbddda32d40682f135590c.mesh"]
+
+source_file="res://aset_lab_iot/ac.obj"
+dest_files=["res://.godot/imported/ac.obj-b801188c6efbddda32d40682f135590c.mesh", "res://.godot/imported/ac.obj-b801188c6efbddda32d40682f135590c.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

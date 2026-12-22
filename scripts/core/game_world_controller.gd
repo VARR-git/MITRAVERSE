@@ -360,6 +360,7 @@ func _start_math_worksheet() -> void:
 
 func _on_math_graded(correct: int, wrong: int, score: int) -> void:
 	GameState.class_sessions_visited[1] = true
+	GameState.record_math_attempt(correct, wrong, score)
 	QuestManager.complete_quest("Q005", "Gerakan 15 Menit selesai! Nilai: %d (Benar %d, Salah %d)." % [score, correct, wrong])
 	GameTimeManager.set_time(10, 15, true)
 

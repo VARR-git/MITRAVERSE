@@ -28,6 +28,11 @@ var morning_assembly_attended: bool = false
 var afternoon_assembly_attended: bool = false
 var class_sessions_visited: Dictionary = {1: false, 2: false, 3: false}
 var cafeteria_visited: bool = false
+var math_attempted: bool = false
+var math_correct: int = 0
+var math_wrong: int = 0
+var math_score: int = 0
+var math_history: Array[Dictionary] = []
 var home_return_minutes: int = -1
 var day_finished: bool = false
 var active_objective_target: Vector3 = Vector3.ZERO
@@ -44,6 +49,10 @@ func reset_day() -> void:
 	afternoon_assembly_attended = false
 	class_sessions_visited = {1: false, 2: false, 3: false}
 	cafeteria_visited = false
+	math_attempted = false
+	math_correct = 0
+	math_wrong = 0
+	math_score = 0
 	home_return_minutes = -1
 	day_finished = false
 	has_objective_marker = false
@@ -71,6 +80,19 @@ func set_graphics_quality(level: int) -> void:
 	graphics_quality_changed.emit(graphics_quality)
 
 
+func record_math_attempt(correct: int, wrong: int, score_val: int) -> void:
+	math_attempted = true
+	math_correct = correct
+	math_wrong = wrong
+	math_score = score_val
+	math_history.append({
+		"day": day_name,
+		"correct": correct,
+		"wrong": wrong,
+		"score": score_val,
+	})
+
+
 func build_daily_report(completed_count: int, missed_count: int, total_count: int) -> Dictionary:
 	return {
 		"day_name": day_name,
@@ -79,6 +101,10 @@ func build_daily_report(completed_count: int, missed_count: int, total_count: in
 		"morning_assembly": morning_assembly_attended,
 		"afternoon_assembly": afternoon_assembly_attended,
 		"class_sessions": class_sessions_visited.values().count(true),
+		"math_attempted": math_attempted,
+		"math_correct": math_correct,
+		"math_wrong": math_wrong,
+		"math_score": math_score,
 		"cafeteria_visited": cafeteria_visited,
 		"home_return_minutes": home_return_minutes,
 		"completed_quests": completed_count,

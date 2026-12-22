@@ -120,3 +120,14 @@ func stop_day_sounds() -> void:
 	_effects.stop()
 	_alerts.stop()
 	_music_player.stop()
+
+
+func _exit_tree() -> void:
+	stop_ambience()
+	stop_day_sounds()
+	_effects.stream = null
+	_alerts.stream = null
+	_ui.stream = null
+	_ambience_player.stream = null
+	_music_player.stream = null
+	_sounds.clear()

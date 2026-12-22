@@ -10,7 +10,7 @@ Jalani satu hari sekolah sebagai siswa SMK: bersiap di rumah, tiba di gerbang se
 [![Bahasa](https://img.shields.io/badge/Bahasa-Indonesia-D52B1E)](#alur-harian)
 [![Offline](https://img.shields.io/badge/Runtime-100%25%20Offline-2EA44F)](#fitur-utama)
 [![Phase](https://img.shields.io/badge/Tahap-Phase%201.5-6F42C1)](#status-proyek)
-[![Tests](https://img.shields.io/badge/Tests-93%20lulus-2EA44F)](#pengujian)
+[![Tests](https://img.shields.io/badge/Tests-97%20lulus-2EA44F)](#pengujian)
 
 <img src="docs/screenshots/06-courtyard.png" alt="Lapangan apel dan gedung SMK Mitra Industri MM2100 di MITRAVERSE" width="88%">
 
@@ -48,6 +48,7 @@ Proyek ini adalah kelanjutan Phase 1 yang telah diaudit, diperbaiki, dan dipoles
 - **Jadwal yang konsisten** — perubahan fase, bel sekolah, dan quest dipicu tepat di batas waktu, termasuk saat jam dipercepat.
 - **12 quest dengan umpan balik** — Q001–Q012 berbahasa Indonesia; melewatkan tenggat memberi umpan balik konstruktif tanpa membuat hari mustahil diselesaikan.
 - **NPC terjadwal** — siswa, guru, dan staf berpindah tujuan mengikuti fase hari dan tiba melalui navigasi fisik, bukan teleportasi.
+- **Sayap kelas tiga lantai** — tangga di ujung utara sayap merah-biru menghubungkan lantai dasar ke lantai 2 dan 3. Empat ruang kelas tambahan (dua per lantai atas) memiliki tata letak interior seperti Kelas X-1 dan menampung 40 siswa tambahan; seluruh siswa mengikuti apel, istirahat, dan pulang melalui tangga serta jalur hijau.
 - **Jalur hijau satu arah** — jalur pejalan kaki bergaris tepi kuning dan panah mengelilingi tepi lapangan; NPC mengikuti jalur ini menuju kelas, kantin, dan gerbang. Siswa membawa tas saat berangkat, menaruhnya di meja kelas, lalu mengambilnya sebelum pulang.
 - **Lalu lintas jalan depan** — empat mobil melintas dua arah di jalan raya depan sekolah.
 - **Gerakan 15 Menit - Matematika** — di Kelas X-1 selalu tersedia satu meja dan kursi kosong untuk pemain. Pada Sesi Pembelajaran I (08.00–10.15), interaksi di meja tersebut mengubah kamera ke sudut pandang orang pertama dan menampilkan lembar kerja 10 soal hitung dasar (penjumlahan, pengurangan, perkalian, pembagian). Setelah semua dijawab dan tombol **Selesai** ditekan, lembar menampilkan jumlah benar, salah, nilai, dan pembahasan, lalu jam melompat ke Istirahat Pertama (10.15).
@@ -139,10 +140,10 @@ Walkway model has its own generator: `godot --headless --path . --script res://t
 
 Hasil terakhir yang tercatat di [TEST_REPORT.md](docs/TEST_REPORT.md):
 
-- **93 lulus, 0 gagal**, exit 0 (masih ada peringatan kebocoran resource saat keluar dari mode headless yang sudah tercatat di known issues).
+- **97 lulus, 0 gagal**, exit 0 (masih ada peringatan kebocoran resource saat keluar dari mode headless yang sudah tercatat di known issues).
 - Mencakup dua kemungkinan akhir hari, ketepatan waktu gerbang (06.44 dan tepat 06.45), collision gerbang dan tiang, lompat/mendarat, jeda jam, kehadiran apel pagi dan sore, kedua istirahat, serta restart hari.
 - Pemeriksaan tambahan memastikan interaksi apel pagi tetap mencatat kehadiran dan berakhir di Sesi Pembelajaran I pukul 08.00 meski pemain masuk kembali ke lapangan setelah 06.50, siswa berjalan di tempat setelah tiba di lapangan hingga interaksi apel, sinematik drone/sudut pandang siswa menampilkan pembina apel di mimbar lalu melompat ke Sesi Pembelajaran I, lagu Mars SMK Bisa SMK Hebat mulai diputar saat kumpul apel pagi (06.45) dan sore (15.15) lalu berhenti setelah interaksi apel, barisan menyediakan slot kosong ke-17 untuk pemain dengan titik interaksi di dalam barisan, lembar kerja matematika Kelas X-1 (meja kosong, kamera orang pertama, 10 soal, tombol Selesai, koreksi nilai, lompatan jam ke 10.15), langit memakai shader awan yang mengikuti waktu, keempat tembok batas peta menahan pemain yang berlari ke arah luar, jalur hijau dan rute NPC di atasnya, tas siswa jatuh-di-meja/diambil-kembali, dan lalu lintas dua arah jalan depan.
-- Verifikasi rute opsional memastikan seluruh **22 agen siswa/guru terjadwal** tiba di tujuan pada sembilan fase hari.
+- Verifikasi rute opsional memastikan seluruh **62 agen siswa/guru terjadwal** (56 siswa + 6 guru) tiba di tujuan pada sembilan fase hari, termasuk siswa lantai 2 dan 3 yang naik-turun tangga.
 - Probe terpisah memuat **98 resource, 0 gagal**.
 
 Pengujian otomatis bukan pengganti playthrough manual. Daftar area yang belum diverifikasi ada di [Known issues](docs/KNOWN_ISSUES.md).

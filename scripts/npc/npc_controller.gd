@@ -236,7 +236,8 @@ func _physics_process(delta: float) -> void:
 	if has_target:
 		var flat_dist := Vector2(target_position.x - global_position.x, target_position.z - global_position.z).length()
 		var arrival_distance := 0.42 if _waypoints.is_empty() and _arrival_state == BehaviorState.SITTING and _seat_position == target_position else 0.72
-		if flat_dist < arrival_distance:
+		# Waypoints on stacked floors can share x/z, so only accept a waypoint on the right floor.
+		if flat_dist < arrival_distance and absf(target_position.y - global_position.y) < 1.2:
 			if not _waypoints.is_empty():
 				target_position = _waypoints.pop_front()
 				if nav_agent and _nav_ready:
