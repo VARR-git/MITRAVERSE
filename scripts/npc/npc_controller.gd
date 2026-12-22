@@ -17,9 +17,13 @@ enum BehaviorState {
 	LEAVING_SCHOOL
 }
 
+const BACKPACK_SCENE := preload("res://assets/props/backpack.glb")
+
 @export var npc_name: String = "Siswa"
 @export var npc_role: String = "student" # student, teacher, security, cafeteria, staff
 @export var move_speed: float = 3.2
+## Students keep their own classroom seat for dropping and collecting their backpack.
+var desk_seat: Vector3 = Vector3.INF
 
 var state: int = BehaviorState.IDLE
 var target_position: Vector3 = Vector3.ZERO
@@ -34,6 +38,12 @@ var _chat_timer: float = 0.0
 var _stuck_timer: float = 0.0
 var _last_pos: Vector3 = Vector3.ZERO
 var _nav_ready: bool = false
+var _seat_position := Vector3.INF
+var _seat_tween: Tween
+var _worn_backpack_surfaces: Array = [] # [MeshInstance3D, surface_index] pairs on the student model
+var _desk_backpack: Node3D = null
+var _backpacks_on_back: bool = true
+var _hidden_surface_material: StandardMaterial3D = null
 
 @onready var model_pivot: Node3D = $ModelPivot
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
@@ -73,10 +83,65 @@ func setup_model(glb_scene: PackedScene, display_name: String, role: String) -> 
 	_anim_player = null
 	_find_anim(inst)
 	if _anim_player:
+		_anim_player.animation_finished.connect(_on_animation_finished)
 		for anim_name in ["idle", "walk", "jog", "run", "sit", "assembly_stand"]:
 			if _anim_player.has_animation(anim_name):
 				_anim_player.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 		_play_anim("idle")
+	if role == "student":
+		_setup_backpack(inst)
+
+
+func _setup_backpack(model: Node3D) -> void:
+	_worn_backpack_surfaces.clear()
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for surface in range(mi.mesh.get_surface_count()):
+			var mat := mi.mesh.surface_get_material(surface)
+			if mat and mat.resource_name in ["Backpack", "BackpackTrim"]:
+				_worn_backpack_surfaces.append([mi, surface])
+	if _desk_backpack == null:
+		_desk_backpack = BACKPACK_SCENE.instantiate() as Node3D
+		_desk_backpack.name = "DeskBackpack"
+		_desk_backpack.top_level = true
+		add_child(_desk_backpack)
+		_desk_backpack.visible = false
+
+
+# Students carry the backpack while commuting; it rests at their desk while in class.
+func wear_backpack() -> void:
+	_backpacks_on_back = true
+	for entry in _worn_backpack_surfaces:
+		(entry[0] as MeshInstance3D).set_surface_override_material(entry[1], null)
+	if _desk_backpack:
+		_desk_backpack.visible = false
+
+
+func drop_backpack_at(seat: Vector3) -> void:
+	if _desk_backpack == null:
+		return
+	_backpacks_on_back = false
+	if _hidden_surface_material == null:
+		_hidden_surface_material = StandardMaterial3D.new()
+		_hidden_surface_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_hidden_surface_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_hidden_surface_material.albedo_color = Color(1, 1, 1, 0)
+	for entry in _worn_backpack_surfaces:
+		(entry[0] as MeshInstance3D).set_surface_override_material(entry[1], _hidden_surface_material)
+	if not _desk_backpack.visible:
+		_desk_backpack.global_position = Vector3(seat.x + 0.42, seat.y, seat.z + 0.05)
+		_desk_backpack.rotation.y = seat.x * 0.7
+		_desk_backpack.visible = true
+
+
+func is_wearing_backpack() -> bool:
+	return _backpacks_on_back
+
+
+func is_backpack_at_desk() -> bool:
+	return _desk_backpack != null and _desk_backpack.visible
 
 
 func _find_anim(node: Node) -> void:
@@ -87,7 +152,7 @@ func _find_anim(node: Node) -> void:
 		_find_anim(c)
 
 
-func navigate_path(points: Array[Vector3], moving_state: int, arrival_state: int, facing_yaw_rad: float = 0.0, speed_override: float = -1.0) -> void:
+func navigate_path(points: Array[Vector3], moving_state: int, arrival_state: int, facing_yaw_rad: float = 0.0, speed_override: float = -1.0, seat_position: Vector3 = Vector3.INF) -> void:
 	if points.is_empty():
 		return
 	if speed_override > 0.0:
@@ -99,6 +164,8 @@ func navigate_path(points: Array[Vector3], moving_state: int, arrival_state: int
 	target_facing_yaw = facing_yaw_rad
 	state = moving_state
 	_arrival_state = arrival_state
+	_seat_position = seat_position if seat_position.is_finite() else points[-1]
+	_move_model_to(Vector3.ZERO)
 	has_target = true
 	_stuck_timer = 0.0
 	_last_pos = global_position
@@ -119,11 +186,19 @@ func snap_to(pos: Vector3, arrival_state: int, facing_yaw_rad: float = 0.0) -> v
 	_arrival_state = arrival_state
 	target_facing_yaw = facing_yaw_rad
 	if model_pivot:
+		if _seat_tween:
+			_seat_tween.kill()
+		model_pivot.position = Vector3.ZERO
 		model_pivot.rotation.y = facing_yaw_rad
 	_update_animation()
 
 
 func _physics_process(delta: float) -> void:
+	if _desk_backpack and _desk_backpack.visible and has_target and desk_seat.is_finite() \
+			and target_position.distance_to(desk_seat) < 0.1:
+		var bag := _desk_backpack.global_position
+		if Vector2(bag.x - global_position.x, bag.z - global_position.z).length() < 1.2:
+			wear_backpack()
 	if not has_target and is_on_floor() and state != BehaviorState.CHATTING \
 			and is_zero_approx(velocity.x) and is_zero_approx(velocity.z):
 		return
@@ -132,7 +207,8 @@ func _physics_process(delta: float) -> void:
 
 	if has_target:
 		var flat_dist := Vector2(target_position.x - global_position.x, target_position.z - global_position.z).length()
-		if flat_dist < 0.72:
+		var arrival_distance := 0.42 if _waypoints.is_empty() and _arrival_state == BehaviorState.SITTING and _seat_position == target_position else 0.72
+		if flat_dist < arrival_distance:
 			if not _waypoints.is_empty():
 				target_position = _waypoints.pop_front()
 				if nav_agent and _nav_ready:
@@ -145,6 +221,14 @@ func _physics_process(delta: float) -> void:
 				velocity.z = 0.0
 				if model_pivot:
 					model_pivot.rotation.y = target_facing_yaw
+				if state == BehaviorState.SITTING:
+					# Keep the collider on the walkable floor; align the sitting rig to the furniture.
+					_move_model_to(to_local(_seat_position))
+					if npc_role == "student" and _backpacks_on_back:
+						drop_backpack_at(_seat_position)
+				elif state == BehaviorState.CHATTING:
+					_chat_timer = randf_range(0.15, 0.8)
+					_play_anim("idle")
 		else:
 			velocity.x = 0.0
 			velocity.z = 0.0
@@ -189,8 +273,22 @@ func _apply_horiz_velocity(v: Vector3, delta: float) -> void:
 		model_pivot.rotation.y = lerp_angle(model_pivot.rotation.y, yaw, 9.0 * delta)
 
 
+func _move_model_to(offset: Vector3) -> void:
+	if _seat_tween:
+		_seat_tween.kill()
+	if model_pivot and not model_pivot.position.is_equal_approx(offset):
+		_seat_tween = create_tween()
+		_seat_tween.tween_property(model_pivot, "position", offset, 0.18)
+
+
+func _on_animation_finished(anim_name: StringName) -> void:
+	if anim_name == &"greet" and state == BehaviorState.CHATTING:
+		_play_anim("idle")
+
+
 func _update_animation() -> void:
-	var spd := Vector2(velocity.x, velocity.z).length()
+	var movement := get_real_velocity()
+	var spd := Vector2(movement.x, movement.z).length() if has_target else 0.0
 	if spd > 4.2:
 		_play_anim("jog")
 	elif spd > 0.25:

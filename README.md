@@ -48,6 +48,8 @@ Proyek ini adalah kelanjutan Phase 1 yang telah diaudit, diperbaiki, dan dipoles
 - **Jadwal yang konsisten** — perubahan fase, bel sekolah, dan quest dipicu tepat di batas waktu, termasuk saat jam dipercepat.
 - **12 quest dengan umpan balik** — Q001–Q012 berbahasa Indonesia; melewatkan tenggat memberi umpan balik konstruktif tanpa membuat hari mustahil diselesaikan.
 - **NPC terjadwal** — siswa, guru, dan staf berpindah tujuan mengikuti fase hari dan tiba melalui navigasi fisik, bukan teleportasi.
+- **Jalur hijau satu arah** — jalur pejalan kaki bergaris tepi kuning dan panah mengelilingi tepi lapangan; NPC mengikuti jalur ini menuju kelas, kantin, dan gerbang. Siswa membawa tas saat berangkat, menaruhnya di meja kelas, lalu mengambilnya sebelum pulang.
+- **Lalu lintas jalan depan** — empat mobil melintas dua arah di jalan raya depan sekolah.
 - **Interaksi dan kehadiran berbasis aksi** — persiapan, istirahat, dan apel pagi/sore diperoleh melalui interaksi atau kehadiran nyata di zona terkait.
 - **Antarmuka lengkap** — menu utama, HUD dengan penanda tujuan dan tenggat, jadwal harian, menu jeda, pengaturan, notifikasi, dan laporan harian.
 - **Langit berawan** — awan prosedural bergerak perlahan dan warnanya mengikuti waktu dalam game, dari fajar hingga sore, tanpa aset atau koneksi eksternal.
@@ -124,6 +126,8 @@ python tools/generate_characters.py
 python tools/generate_props_and_vehicles.py
 ```
 
+Walkway model has its own generator: `godot --headless --path . --script res://tools/build_walkway_model.gd` rebuilds `scenes/world/campus_walkway.tscn` (editable green slabs, yellow edges, arrows; materials in `assets/materials/walkway_*.tres`). Editing the scene directly in Godot's 3D workspace is preferred.
+
 > **Perhatian:** generator menimpa berkas aset yang dituju. `tools/build_world.gd` merakit ulang seluruh `scenes/main/game_world.tscn`; jangan jalankan di atas perubahan scene manual. Setelah mengubah geometri yang dapat dilalui, bake ulang navigasi dari collider statis.
 
 ## Pengujian
@@ -134,9 +138,9 @@ python tools/generate_props_and_vehicles.py
 
 Hasil terakhir yang tercatat di [TEST_REPORT.md](docs/TEST_REPORT.md):
 
-- **54 lulus, 0 gagal**, exit 0 tanpa error atau kebocoran yang dilaporkan.
+- **71 lulus, 0 gagal**, exit 0 (masih ada peringatan kebocoran resource saat keluar dari mode headless yang sudah tercatat di known issues).
 - Mencakup dua kemungkinan akhir hari, ketepatan waktu gerbang (06.44 dan tepat 06.45), collision gerbang dan tiang, lompat/mendarat, jeda jam, kehadiran apel pagi dan sore, kedua istirahat, serta restart hari.
-- Pemeriksaan tambahan memastikan langit memakai shader awan yang mengikuti waktu dan keempat tembok batas peta menahan pemain yang berlari ke arah luar.
+- Pemeriksaan tambahan memastikan langit memakai shader awan yang mengikuti waktu, keempat tembok batas peta menahan pemain yang berlari ke arah luar, jalur hijau dan rute NPC di atasnya, tas siswa jatuh-di-meja/diambil-kembali, dan lalu lintas dua arah jalan depan.
 - Verifikasi rute opsional memastikan seluruh **22 agen siswa/guru terjadwal** tiba di tujuan pada sembilan fase hari.
 - Probe terpisah memuat **98 resource, 0 gagal**.
 

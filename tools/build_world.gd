@@ -490,7 +490,8 @@ func _build_game_world_scene() -> void:
 	# --- ROADS, SIDEWALKS & CROSSWALKS ---
 	var roads := _add_group(world_grp, root, "Roads")
 	# Main east-west neighborhood road (z = +36)
-	_add_box(roads, root, "RoadEW", Vector3(110, 0.06, 6.2), Vector3(0, 0.03, 36.0), m_asphalt, true)
+	var road_ew := _add_box(roads, root, "RoadEW", Vector3(110, 0.06, 6.2), Vector3(0, 0.03, 36.0), m_asphalt, true)
+	road_ew.set_script(preload("res://scripts/environment/road_ew_traffic.gd"))
 	_add_box(roads, root, "SidewalkEW_N", Vector3(110, 0.12, 1.8), Vector3(0, 0.06, 32.0), m_sidewalk, true)
 	_add_box(roads, root, "SidewalkEW_S", Vector3(110, 0.12, 1.8), Vector3(0, 0.06, 40.0), m_sidewalk, true)
 	# Main north-south avenue to school gate (x = +2, z = +16..+36)
@@ -526,6 +527,12 @@ func _build_game_world_scene() -> void:
 		m_win_frame, m_bath_tile, m_wood, m_fence, m_door_glass, m_asphalt
 	)
 	root.set("flag_mesh", flag_pivot)
+
+	# --- CAMPUS WALKWAYS (editable model: green slab, yellow edges, arrow meshes) ---
+	var walkway := (load("res://scenes/world/campus_walkway.tscn") as PackedScene).instantiate() as Node3D
+	walkway.name = "CampusWalkway"
+	world_grp.add_child(walkway)
+	walkway.owner = root
 
 	# --- PROPS, VEHICLES & VEGETATION ---
 	_build_environment_dressing(world_grp, root, m_lamp_glow)
@@ -877,9 +884,9 @@ func _build_school_campus(
 			_place_glb(cls, own, "Chair_%d" % d_idx, "props/school_chair.glb", Vector3(dx, 0.16, dz + 0.55), Vector3(0, 180, 0))
 			if d_idx % 2 == 0:
 				_place_glb(cls, own, "DeskBook_%d" % d_idx, "props/books_stack.glb", Vector3(dx, 0.91, dz))
-			if d_idx == 1 or d_idx == 4:
-				_place_glb(cls, own, "DeskBag_%d" % d_idx, "props/backpack.glb", Vector3(dx + 0.42, 0.16, dz + 0.45))
 			d_idx += 1
+	for i in range(4):
+		_place_glb(cls, own, "Chair_%d" % (6 + i), "props/school_chair.glb", Vector3(-25.8 + i * 1.8, 0.16, -20.8), Vector3(0, 180, 0))
 	_place_glb(cls, own, "ClassCabinet", "props/cabinet_school.glb", Vector3(-26.8, 0.16, -19.2), Vector3(0, 90, 0), Vector3.ONE, Vector3(1.1, 1.85, 0.46))
 	_place_glb(cls, own, "ClassBins", "props/waste_bin_pair.glb", Vector3(-19.2, 0.16, -19.2), Vector3(0, 180, 0))
 	var cls_light := OmniLight3D.new()
@@ -893,6 +900,9 @@ func _build_school_campus(
 	# Multipurpose room furniture
 	_place_glb(cw, own, "PracticeTable1", "props/teacher_desk.glb", Vector3(-23.0, 0.16, -35.0), Vector3.ZERO, Vector3(1.6, 1, 1.2), Vector3(2.2, 0.78, 0.85))
 	_place_glb(cw, own, "PracticeTable2", "props/teacher_desk.glb", Vector3(-23.0, 0.16, -38.5), Vector3.ZERO, Vector3(1.6, 1, 1.2), Vector3(2.2, 0.78, 0.85))
+	for row in range(2):
+		for col in range(3):
+			_place_glb(cw, own, "PracticeChair_%d" % (row * 3 + col), "props/school_chair.glb", Vector3(-25.0 + col * 2.0, 0.16, -34.0 - row * 3.5), Vector3(0, 180, 0))
 	_add_sign_panel(cw, own, "PracticePosterK3", "poster_k3.png", Vector2(1.0, 1.32), Vector3(-27.62, 1.85, -36.5), Vector3(0, 90, 0))
 	# Restroom tiled floor marker
 	_add_box(cw, own, "RestroomFloor", Vector3(9.4, 0.18, 5.4), Vector3(-22.9, 0.09, -45.0), m_bath, false)
@@ -998,7 +1008,6 @@ func _build_environment_dressing(parent: Node3D, own: Node, m_lamp: Material) ->
 	# Parked cars & motorcycles (east school service road + neighborhood — photos 2, 5, 7!)
 	_place_glb(d, own, "Car_1", "vehicles/car_sedan.glb", Vector3(33.2, 0, 8.0), Vector3(0, 0, 0), Vector3.ONE, Vector3(1.8, 1.5, 4.1))
 	_place_glb(d, own, "Car_2", "vehicles/car_sedan.glb", Vector3(33.2, 0, -6.0), Vector3(0, 180, 0), Vector3.ONE, Vector3(1.8, 1.5, 4.1))
-	_place_glb(d, own, "Car_3", "vehicles/car_sedan.glb", Vector3(-22.0, 0, 36.0), Vector3(0, 90, 0), Vector3.ONE, Vector3(1.8, 1.5, 4.1))
 	for i in range(6):
 		_place_glb(d, own, "Motor_%d" % i, "vehicles/motorcycle_parked.glb", Vector3(36.8, 0, -18.0 - i * 1.4), Vector3(0, 90, 0))
 	_place_glb(d, own, "HomeBike", "vehicles/bicycle.glb", Vector3(-7.6, 0, 47.0), Vector3(0, 35, 0))

@@ -59,12 +59,8 @@ func _run_all() -> void:
 	_check("NPC mesh rotated 180 deg (moonwalk fixed)", mesh_child != null and is_equal_approx(absf(mesh_child.rotation_degrees.y), 180.0),
 		"rot_y=%.1f" % (mesh_child.rotation_degrees.y if mesh_child else -999.0))
 
-	# 6. Before 06:45: students are in/heading to CLASSROOMS, NOT assembly field!
-	var in_class_count := 0
-	for s in world.npc_manager.students:
-		if s.global_position.x < -18.0 or s.state == NPCController.BehaviorState.MOVING_TO_CLASSROOM:
-			in_class_count += 1
-	_check("Before 06:45 students go to classrooms (not field)", in_class_count == 16, "count=%d" % in_class_count)
+	_check("At 05:00 the students have not left their homes", world.npc_manager.students.all(
+		func(student: NPCController) -> bool: return not student.visible and not student.has_target))
 
 	# 7. Home preparation & arrival
 	world._on_change_uniform(world.player)
@@ -72,6 +68,8 @@ func _run_all() -> void:
 	_check("Home preparation completes Q001", QuestManager.get_status("Q001") == QuestManager.Status.COMPLETED)
 
 	GameTimeManager.set_time(6, 44, true)
+	_check("Before 06:45 students head to classrooms", world.npc_manager.students.all(
+		func(student: NPCController) -> bool: return student.state == NPCController.BehaviorState.MOVING_TO_CLASSROOM))
 	world.teleport_named_location("gate")
 	var gate_start := world.player.global_position
 	Input.action_press("move_forward")
@@ -204,6 +202,7 @@ func _run_all() -> void:
 	_check("Leaving and returning late forfeits configured afternoon attendance", QuestManager.get_status("Q011") == QuestManager.Status.MISSED)
 	DailyScheduleManager.afternoon_assembly_start_minutes = 0
 	await _verify_map_features(world)
+	await _verify_road_traffic(world)
 	if "--verify-navigation" in OS.get_cmdline_user_args():
 		await _verify_navigation(world)
 	AudioManager.stop_ambience()
@@ -217,6 +216,31 @@ func _run_all() -> void:
 	get_tree().quit(0 if failed == 0 else 1)
 
 
+func _verify_road_traffic(world: GameWorldController) -> void:
+	var road := world.get_node("NavigationRegion3D/StaticWorld/Roads/RoadEW") as MeshInstance3D
+	var cars := road.get_children().filter(func(child: Node) -> bool: return child.scene_file_path.ends_with("/car_sedan.glb"))
+	var half_length := (road.mesh as BoxMesh).size.x * 0.5
+	var lane_size := [0, 0]
+	var correct := true
+	var wrapped: Dictionary = {}
+	for car: Node3D in cars:
+		lane_size[0 if car.position.z < 0.0 else 1] += 1
+	for frame in range(750):
+		var previous := cars.map(func(car: Node3D) -> float: return car.position.x)
+		await get_tree().process_frame
+		for i in range(cars.size()):
+			var car: Node3D = cars[i]
+			var direction := 1.0 if car.position.z < 0.0 else -1.0
+			var movement: float = (car.position.x - previous[i]) * direction
+			if movement < -half_length:
+				wrapped[car] = true
+			else:
+				correct = correct and (frame == 0 or movement > 0.0)
+			correct = correct and absf(car.position.x) <= half_length and car.basis.z.x * direction > 0.99
+	_check("RoadEW traffic keeps left in both directions and loops at the ends",
+		correct and lane_size == [2, 2] and wrapped.size() == 4)
+
+
 func _verify_map_features(world: GameWorldController) -> void:
 	world.start_new_day()
 	GameTimeManager.pause_time()
@@ -228,12 +252,19 @@ func _verify_map_features(world: GameWorldController) -> void:
 
 	# Each side starts 5 m inside its wall and runs outward for 1.5 s.
 	for side in [
-		["east", Vector3(83, 0.25, 0), -90.0, true, 1.0, 88.0],
-		["west", Vector3(-83, 0.25, 0), 90.0, true, -1.0, -88.0],
-		["south", Vector3(0, 0.25, 93), 180.0, false, 1.0, 98.0],
-		["north", Vector3(0, 0.25, -93), 0.0, false, -1.0, -98.0],
+		["East", -90.0, Vector3.RIGHT],
+		["West", 90.0, Vector3.LEFT],
+		["South", 180.0, Vector3.BACK],
+		["North", 0.0, Vector3.FORWARD],
 	]:
-		world.player.teleport_to(side[1], side[2])
+		var wall := world.get_node("MapBoundaries/Boundary" + side[0]) as CollisionShape3D
+		var outward: Vector3 = side[2]
+		var shape := wall.shape as BoxShape3D
+		var half_depth := absf(shape.size.dot(outward)) * 0.5
+		var limit := wall.global_position.dot(outward) - half_depth
+		var start_point := outward * (limit - 5.0)
+		start_point.y = 0.25
+		world.player.teleport_to(start_point, side[1])
 		await get_tree().physics_frame
 		var start: Vector3 = world.player.global_position
 		Input.action_press("move_forward")
@@ -243,13 +274,50 @@ func _verify_map_features(world: GameWorldController) -> void:
 		Input.action_release("move_forward")
 		Input.action_release("sprint")
 		var pos: Vector3 = world.player.global_position
-		var start_axis: float = start.x if side[3] else start.z
-		var end_axis: float = pos.x if side[3] else pos.z
-		var outward: float = side[4]
-		var limit: float = side[5]
-		_check("Invisible %s map boundary stops the player" % side[0],
-			(end_axis - start_axis) * outward > 1.5 and (limit - end_axis) * outward >= 0.25 and world.player.is_on_floor(),
+		var start_axis := start.dot(outward)
+		var end_axis := pos.dot(outward)
+		_check("Invisible %s map boundary stops the player" % side[0].to_lower(),
+			end_axis - start_axis > 1.5 and limit - end_axis >= 0.25 and world.player.is_on_floor(),
 			"start=%.2f end=%.2f limit=%.2f" % [start_axis, end_axis, limit])
+
+
+	# Campus walkways: green strips with yellow edges and arrows, plus NPC route use.
+	var walkway := world.get_node_or_null("NavigationRegion3D/StaticWorld/CampusWalkway")
+	var strips := walkway.get_children() if walkway else []
+	var strips_ok := strips.size() == 6
+	for strip in strips:
+		var surface: MeshInstance3D = strip.get_node_or_null("Surface")
+		var edge_l: MeshInstance3D = strip.get_node_or_null("EdgeLeft")
+		var edge_r: MeshInstance3D = strip.get_node_or_null("EdgeRight")
+		var arrows: Node = strip.get_node_or_null("Arrows")
+		var green := (surface.material_override as StandardMaterial3D).albedo_color if surface else Color.BLACK
+		var yellow := (edge_l.material_override as StandardMaterial3D).albedo_color if edge_l else Color.BLACK
+		var arrow_ok: bool = arrows != null and arrows.get_child_count() >= 1
+		if arrow_ok:
+			var arrow: Node = arrows.get_child(0)
+			var shaft: MeshInstance3D = arrow.get_node_or_null("Shaft")
+			var head: MeshInstance3D = arrow.get_node_or_null("Head")
+			var shaft_mat := shaft.material_override as StandardMaterial3D if shaft else null
+			var head_mat := head.material_override as StandardMaterial3D if head else null
+			arrow_ok = shaft != null and head != null and head.mesh is PrismMesh \
+				and shaft_mat != null and shaft_mat.albedo_color.g > 0.9 \
+				and head_mat != null and head_mat.albedo_color.g > 0.9
+		var box: BoxMesh = surface.mesh as BoxMesh if surface else null
+		var half_x: float = (box.size.z if absf(strip.rotation_degrees.y) > 45.0 else box.size.x) * 0.5 if box else 99.0
+		strips_ok = strips_ok and surface != null and box != null and green.g > green.r and green.g > green.b \
+			and edge_l != null and edge_r != null and yellow.r > yellow.g and yellow.g > yellow.b \
+			and arrow_ok and strip.position.y > 0.10 \
+			and strip.position.x - half_x >= -14.0 and strip.position.x + half_x <= 12.0
+	_check("Campus walkways are 6 editable model strips with green slabs, yellow edges and arrow meshes",
+		strips_ok, "strips=%d" % strips.size())
+	var morning_path := world.npc_manager._path_to_classroom(0, Vector3(2.0, 0.12, 16.5))
+	var canteen_path := world.npc_manager._path_from_class_to_target(0, Vector3(-25.0, 0.16, -25.85), Vector3(18.0, 0.16, -14.0))
+	_check("NPC routes follow the west walkway to class and the east walkway to the canteen",
+		morning_path.has(Vector3(NPCManager.WALK_WEST_X, NPCManager.WALK_Y, NPCManager.WALK_SOUTH_Z)) \
+		and morning_path.has(Vector3(NPCManager.WALK_WEST_X, NPCManager.WALK_Y, NPCManager.DOOR_X1_OUT.z)) \
+		and canteen_path.has(Vector3(NPCManager.WALK_EAST_X, NPCManager.WALK_Y, NPCManager.WALK_NORTH_Z)) \
+		and canteen_path.has(Vector3(NPCManager.WALK_EAST_X, NPCManager.WALK_Y, -14.0)),
+		"morning=%s canteen=%s" % [str(morning_path), str(canteen_path)])
 
 
 func _verify_navigation(world: GameWorldController) -> void:
@@ -258,11 +326,78 @@ func _verify_navigation(world: GameWorldController) -> void:
 	world.teleport_named_location("classroom")
 	var manager := world.npc_manager
 	var actors := manager.students + manager.teachers
-	for boundary in [[5, 0], [6, 45], [8, 0], [10, 15], [11, 0], [12, 30], [13, 15], [15, 15], [16, 0]]:
+	var gate_minutes: Dictionary = {}
+	var walked: Dictionary = {}
+	var wore_backpack_while_walking := false
+	var backpack_dropped_early := false
+	for frame in range(90 * 60):
+		await get_tree().physics_frame
+		GameTimeManager.advance_minutes(1.0 / 60.0)
+		for student in manager.students:
+			if student._current_anim == "walk":
+				walked[student.npc_name] = true
+				wore_backpack_while_walking = wore_backpack_while_walking or student.is_wearing_backpack()
+			if student.visible and student.global_position.z > 4.0 and student.is_backpack_at_desk():
+				backpack_dropped_early = true
+			if student.visible and student.global_position.z < NPCManager.GATE_MID.z and not gate_minutes.has(student.npc_name):
+				gate_minutes[student.npc_name] = GameTimeManager.get_total_minutes_int()
+	var early_group := gate_minutes.values().filter(func(minute: int) -> bool: return absi(minute - 345) <= 1)
+	_check("All students walk through the gate by 06:30, with 2-3 around 05:45",
+		gate_minutes.size() == 16 and walked.size() == 16 and early_group.size() in [2, 3], str(gate_minutes))
+	_check("Students carry their backpack to school",
+		wore_backpack_while_walking and not backpack_dropped_early)
+	for frame in range(14 * 60):
+		await get_tree().physics_frame
+		GameTimeManager.advance_minutes(1.0 / 60.0)
+	_check_student_seats(world)
+	_check("Students drop their backpacks at their desks on arrival",
+		manager.students.all(func(student: NPCController) -> bool: return student.is_backpack_at_desk() and not student.is_wearing_backpack()))
+	for boundary in [[6, 45], [8, 0], [10, 15], [11, 0], [12, 30], [13, 15], [15, 15], [16, 0]]:
 		GameTimeManager.set_time(boundary[0], boundary[1])
-		for frame in range(1800):
+		var jogged := false
+		var max_frames := 3000 if boundary == [16, 0] else 1800
+		for frame in range(max_frames):
 			await get_tree().physics_frame
+			jogged = jogged or manager.students.any(func(student: NPCController) -> bool: return student._current_anim == "jog")
 			if actors.all(func(npc: NPCController) -> bool: return not npc.has_target):
 				break
 		var unfinished := actors.filter(func(npc: NPCController) -> bool: return npc.has_target)
-		_check("%02d:%02d NPCs reach assigned destinations" % boundary, unfinished.is_empty(), "%d unfinished" % unfinished.size())
+		_check("%02d:%02d NPCs reach assigned destinations" % boundary, unfinished.is_empty(), str(unfinished.map(func(npc: NPCController) -> String: return npc.npc_name)))
+		for frame in range(30):
+			await get_tree().physics_frame
+		if boundary in [[8, 0], [11, 0], [13, 15]]:
+			_check_student_seats(world)
+		elif boundary in [[6, 45], [15, 15]]:
+			_check("Students jog to the assembly field and stand at attention", jogged and manager.students.all(
+				func(student: NPCController) -> bool: return student._current_anim == "assembly_stand"))
+		elif boundary in [[10, 15], [12, 30]]:
+			var incorrect: Array[String] = []
+			for i in range(manager.students.size()):
+				var student := manager.students[i]
+				var slot := manager.break_slots[i]
+				if slot["state"] == NPCController.BehaviorState.SITTING:
+					if student._current_anim != "sit" or student.model_pivot.global_position.distance_to(slot.get("seat", slot["pos"])) >= 0.02:
+						incorrect.append(student.npc_name)
+				elif student._current_anim not in ["idle", "greet"]:
+					incorrect.append(student.npc_name)
+			_check("Break poses match seats and standing chat positions", incorrect.is_empty(), str(incorrect))
+		else:
+			_check("Students return to idle after arriving home", manager.students.all(
+				func(student: NPCController) -> bool: return student._current_anim == "idle"))
+			_check("Students collect their backpack from the classroom before walking home",
+				manager.students.all(func(student: NPCController) -> bool: return student.is_wearing_backpack() and not student.is_backpack_at_desk()))
+	world.start_new_day()
+	_check("Restart resets all students to their home positions", manager.students.all(
+		func(student: NPCController) -> bool: return not student.visible and not student.has_target))
+	await get_tree().process_frame
+
+
+func _check_student_seats(world: GameWorldController) -> void:
+	var incorrect: Array[String] = []
+	for i in range(world.npc_manager.students.size()):
+		var student := world.npc_manager.students[i]
+		var chair_name := "Chair_%d" % i if i < 10 else "PracticeChair_%d" % (i - 10)
+		var chair := world.find_child(chair_name) as Node3D
+		if chair == null or student.model_pivot.global_position.distance_to(chair.global_position) >= 0.02 or student._current_anim != "sit":
+			incorrect.append("%s (%s)" % [student.npc_name, student.get_state_name()])
+	_check("All students are aligned with their classroom chairs", incorrect.is_empty(), str(incorrect))

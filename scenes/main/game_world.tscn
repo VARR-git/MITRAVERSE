@@ -62,6 +62,8 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/npc_character.tscn" id="61_xrof4"]
 [ext_resource type="Script" uid="uid://cf3i702skr8s3" path="res://scripts/ui/hud_controller.gd" id="62_cadoy"]
 [ext_resource type="Shader" uid="uid://dn8krjsb0mfsi" path="res://shaders/sky_clouds.gdshader" id="63_skycl"]
+[ext_resource type="PackedScene" uid="uid://c35b37ore343p" path="res://scenes/world/campus_walkway.tscn" id="campus_walkway"]
+[ext_resource type="Script" uid="uid://buxrxifvxb6s" path="res://scripts/environment/road_ew_traffic.gd" id="road_ew_traffic"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_clouds"]
 shader = ExtResource("63_skycl")
@@ -247,9 +249,6 @@ size = Vector3(2.4, 0.08, 0.16)
 size = Vector3(2.4, 0.08, 0.16)
 
 [sub_resource type="BoxMesh" id="BoxMesh_l6frx"]
-size = Vector3(2.4, 0.08, 0.16)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bjc88"]
 size = Vector3(2.4, 0.08, 0.16)
 
 [sub_resource type="BoxMesh" id="BoxMesh_y3xem"]
@@ -1707,9 +1706,6 @@ size = Vector3(1.8, 1.5, 4.1)
 [sub_resource type="BoxShape3D" id="BoxShape3D_87gyq"]
 size = Vector3(1.8, 1.5, 4.1)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_yi6sj"]
-size = Vector3(1.8, 1.5, 4.1)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_lem1g"]
 size = Vector3(11, 4, 4)
 
@@ -1786,25 +1782,27 @@ world_environment = NodePath("../WorldEnvironment")
 collision_mask = 0
 
 [node name="BoundaryEast" type="CollisionShape3D" parent="MapBoundaries" unique_id=901246802]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 89, 14, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.91043, 14, 0)
 shape = SubResource("BoxShape3D_boundary_x")
 
 [node name="BoundaryWest" type="CollisionShape3D" parent="MapBoundaries" unique_id=901246803]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -89, 14, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.78201, 14, 0)
 shape = SubResource("BoxShape3D_boundary_x")
 
 [node name="BoundarySouth" type="CollisionShape3D" parent="MapBoundaries" unique_id=901246804]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, 99)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, 68.641846)
 shape = SubResource("BoxShape3D_boundary_z")
 
 [node name="BoundaryNorth" type="CollisionShape3D" parent="MapBoundaries" unique_id=901246805]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, -99)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, -87.489006)
 shape = SubResource("BoxShape3D_boundary_z")
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=816256459]
 navigation_mesh = SubResource("NavigationMesh_8p3es")
 
 [node name="StaticWorld" type="Node3D" parent="NavigationRegion3D" unique_id=1957555828]
+
+[node name="CampusWalkway" parent="NavigationRegion3D/StaticWorld" unique_id=1298468414 instance=ExtResource("campus_walkway")]
 
 [node name="BaseGround" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld" unique_id=2067965734]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
@@ -1822,6 +1820,7 @@ shape = SubResource("BoxShape3D_yje4n")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 36)
 material_override = SubResource("StandardMaterial3D_qdmj8")
 mesh = SubResource("BoxMesh_0xk8u")
+script = ExtResource("road_ew_traffic")
 
 [node name="RoadEW_Col" type="StaticBody3D" parent="NavigationRegion3D/StaticWorld/Roads/RoadEW" unique_id=637497045]
 
@@ -1904,7 +1903,7 @@ material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_677om")
 
 [node name="ZebraEast_0" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld/Roads" unique_id=1458668529]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 31.375, 0.04, 3.625)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 29.629549, 0.04, 3.625)
 material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_pc4do")
 
@@ -1919,7 +1918,7 @@ material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_cj6jx")
 
 [node name="ZebraEast_1" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld/Roads" unique_id=882436064]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 32.225, 0.04, 3.625)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 31.129097, 0.04, 3.625)
 material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_7m3og")
 
@@ -1934,7 +1933,7 @@ material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_6lddm")
 
 [node name="ZebraEast_2" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld/Roads" unique_id=1786187136]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 33.075, 0.04, 3.625)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 32.84405, 0.04, 3.625)
 material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_j7uxt")
 
@@ -1949,7 +1948,7 @@ material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_5jae3")
 
 [node name="ZebraEast_3" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld/Roads" unique_id=203984389]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 33.925, 0.04, 3.625)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 34.49184, 0.04, 3.625)
 material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_p1ah8")
 
@@ -1964,7 +1963,7 @@ material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_v8u2i")
 
 [node name="ZebraEast_4" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld/Roads" unique_id=176587679]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 34.775, 0.04, 3.625)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 35.881126, 0.04, 3.625)
 material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_fitx7")
 
@@ -1979,7 +1978,7 @@ material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_1igut")
 
 [node name="ZebraEast_5" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld/Roads" unique_id=1440005560]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 35.625, 0.04, 3.625)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 37.25699, 0.04, 3.625)
 material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_we5kr")
 
@@ -2017,11 +2016,6 @@ mesh = SubResource("BoxMesh_w0uo5")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.6, 0.04, 36)
 material_override = SubResource("StandardMaterial3D_lvdyj")
 mesh = SubResource("BoxMesh_l6frx")
-
-[node name="DashEW_-2" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld/Roads" unique_id=695567435]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.4, 0.04, 36)
-material_override = SubResource("StandardMaterial3D_lvdyj")
-mesh = SubResource("BoxMesh_bjc88")
 
 [node name="DashEW_-1" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld/Roads" unique_id=818210475]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0.04, 36)
@@ -2314,7 +2308,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 0.91, 55.2)
 transform = Transform3D(0.8660254, 0, -0.5, 0, 1, 0, 0.5, 0, 0.8660254, -14.9, 0.91, 55.1)
 
 [node name="HomeBackpack" parent="NavigationRegion3D/StaticWorld/PlayerHouse" unique_id=695863762 instance=ExtResource("14_4fjp2")]
-transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -13.1, 0.16, 53.6)
+transform = Transform3D(-0.27547127, -0.079201266, 0.9580412, -0.021886427, 0.99685866, 0.07611719, -0.9610602, 0, -0.27633935, -14.7668495, 0.16, 55.9938)
 
 [node name="HomeBooks" parent="NavigationRegion3D/StaticWorld/PlayerHouse" unique_id=49243851 instance=ExtResource("15_vqup0")]
 transform = Transform3D(0.9659258, 0, 0.25881904, 0, 1, 0, -0.25881904, 0, 0.9659258, -15.1, 0.91, 55.25)
@@ -2704,7 +2698,7 @@ material_override = SubResource("StandardMaterial3D_qh7vo")
 mesh = SubResource("QuadMesh_idwn4")
 
 [node name="SchoolValuesBoard" type="Node3D" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100" unique_id=1079969287]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, 0.1, -11.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.341792, 0.1, -27.851574)
 
 [node name="Frame" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/SchoolValuesBoard" unique_id=843658608]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
@@ -3664,9 +3658,6 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -23.
 [node name="Chair_1" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=757762891 instance=ExtResource("19_mmcws")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -23.3, 0.16, -25.85)
 
-[node name="DeskBag_1" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=666006799 instance=ExtResource("14_4fjp2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.88, 0.16, -25.95)
-
 [node name="Desk_2" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=610969259 instance=ExtResource("11_7yv1t")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -21.2, 0.16, -26.4)
 
@@ -3691,14 +3682,23 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -23.
 [node name="DeskBook_4" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=36209523 instance=ExtResource("15_vqup0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.3, 0.91, -24)
 
-[node name="DeskBag_4" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=208157586 instance=ExtResource("14_4fjp2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.88, 0.16, -23.55)
-
 [node name="Desk_5" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=1535786577 instance=ExtResource("11_7yv1t")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -21.2, 0.16, -24)
 
 [node name="Chair_5" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=642559197 instance=ExtResource("19_mmcws")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -21.2, 0.16, -23.45)
+
+[node name="Chair_6" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=101775408 instance=ExtResource("19_mmcws")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -25.8, 0.16, -20.8)
+
+[node name="Chair_7" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=1620337044 instance=ExtResource("19_mmcws")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -24, 0.16, -20.8)
+
+[node name="Chair_8" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=757108502 instance=ExtResource("19_mmcws")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -22.2, 0.16, -20.8)
+
+[node name="Chair_9" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=1848876968 instance=ExtResource("19_mmcws")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -20.4, 0.16, -20.8)
 
 [node name="ClassCabinet" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=1892790746 instance=ExtResource("44_8rmnj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -26.8, 0.16, -19.2)
@@ -3710,7 +3710,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.925, 0)
 shape = SubResource("BoxShape3D_n6fp6")
 
 [node name="ClassBins" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=1029038985 instance=ExtResource("45_1dkbh")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -19.2, 0.16, -19.2)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -16.633818, 0.16, -18.204926)
 
 [node name="ClassCeilingLight" type="OmniLight3D" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/Classroom_X1_Interior" unique_id=661228267]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.8, 3.3, -24.5)
@@ -3735,6 +3735,24 @@ transform = Transform3D(1.6, 0, 0, 0, 1, 0, 0, 0, 1.2, -23, 0.16, -38.5)
 [node name="@CollisionShape3D@92" type="CollisionShape3D" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue/PracticeTable2/PracticeTable2_Col" unique_id=282717472]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.39, 0)
 shape = SubResource("BoxShape3D_f4pgo")
+
+[node name="PracticeChair_0" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue" unique_id=57307041 instance=ExtResource("19_mmcws")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -25, 0.16, -34)
+
+[node name="PracticeChair_1" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue" unique_id=234437780 instance=ExtResource("19_mmcws")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -23, 0.16, -34)
+
+[node name="PracticeChair_2" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue" unique_id=815597160 instance=ExtResource("19_mmcws")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -21, 0.16, -34)
+
+[node name="PracticeChair_3" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue" unique_id=801308981 instance=ExtResource("19_mmcws")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -25, 0.16, -37.5)
+
+[node name="PracticeChair_4" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue" unique_id=1765017658 instance=ExtResource("19_mmcws")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -23, 0.16, -37.5)
+
+[node name="PracticeChair_5" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue" unique_id=1173216081 instance=ExtResource("19_mmcws")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -21, 0.16, -37.5)
 
 [node name="PracticePosterK3" type="MeshInstance3D" parent="NavigationRegion3D/StaticWorld/SMK_MitraIndustri_MM2100/ClassroomWing_RedBlue" unique_id=1131874109]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -27.62, 1.85, -36.5)
@@ -4337,15 +4355,6 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 33.2
 [node name="@CollisionShape3D@128" type="CollisionShape3D" parent="NavigationRegion3D/StaticWorld/EnvironmentDressing/Car_2/Car_2_Col" unique_id=514277112]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 shape = SubResource("BoxShape3D_87gyq")
-
-[node name="Car_3" parent="NavigationRegion3D/StaticWorld/EnvironmentDressing" unique_id=1662009842 instance=ExtResource("54_8aluy")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -22, 0, 36)
-
-[node name="Car_3_Col" type="StaticBody3D" parent="NavigationRegion3D/StaticWorld/EnvironmentDressing/Car_3" unique_id=509314727]
-
-[node name="@CollisionShape3D@129" type="CollisionShape3D" parent="NavigationRegion3D/StaticWorld/EnvironmentDressing/Car_3/Car_3_Col" unique_id=421674076]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-shape = SubResource("BoxShape3D_yi6sj")
 
 [node name="Motor_0" parent="NavigationRegion3D/StaticWorld/EnvironmentDressing" unique_id=1467407665 instance=ExtResource("55_ruqau")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 36.8, 0, -18)

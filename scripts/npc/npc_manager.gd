@@ -35,6 +35,15 @@ const DOOR_PRAC_OUT := Vector3(-16.5, 0.16, -33.5)
 const CORR_EXIT_FIELD := Vector3(-13.8, 0.12, -23.1)
 const GATE_MID := Vector3(2.0, 0.12, 16.5)
 const ROAD_EW_MID := Vector3(2.0, 0.12, 35.8)
+# Perimeter walkway centerlines (must match scenes/world/campus_walkway.tscn)
+const WALK_WEST_X := -12.7
+const WALK_EAST_X := 10.7
+const WALK_SOUTH_Z := 2.2
+const WALK_NORTH_Z := -35.0
+const WALK_Y := 0.12
+const WALK_ENTRY := Vector3(2.0, 0.12, 2.2)
+# Stagger departures so travel time brings small groups through the gate.
+const STUDENT_DEPARTURES := [330, 335, 339, 336, 336, 347, 351, 351, 358, 363, 363, 369, 368, 372, 368, 371]
 
 @export var npc_scene: PackedScene
 
@@ -49,12 +58,14 @@ var teacher_class_slots: Array[Dictionary] = []
 var break_slots: Array[Dictionary] = [] # {pos, room, state, yaw, path_type}
 var home_destinations: Array[Vector3] = []
 var _student_rooms: Array[int] = [] # 0 = Kelas X-1, 1 = Ruang Serbaguna
+var _morning_commute := false
 
 
 func _ready() -> void:
 	_build_slots()
 	_spawn_all_npcs()
 	DailyScheduleManager.schedule_phase_changed.connect(_on_phase_changed)
+	GameTimeManager.minute_passed.connect(_dispatch_morning_students)
 
 
 func _build_slots() -> void:
@@ -74,7 +85,7 @@ func _build_slots() -> void:
 			var dx := -25.4 + col * 2.1
 			var dz := -26.4 + row * 2.4
 			classroom_slots.append({"pos": Vector3(dx, 0.16, dz + 0.55), "room": 0, "yaw": 0.0})
-	# Students 6..9 -> rear study aisle inside Kelas X-1 (still clearly inside!)
+	# Students 6..9 -> rear row inside Kelas X-1.
 	for i in range(4):
 		classroom_slots.append({"pos": Vector3(-25.8 + i * 1.8, 0.16, -20.8), "room": 0, "yaw": 0.0})
 	# Students 10..15 -> 6 seats around tables inside Ruang Serbaguna / Praktik!
@@ -99,11 +110,11 @@ func _build_slots() -> void:
 	# Break slots: 8 crowded in Kantin Mitra, 4 chatting on corridor balcony, 4 chatting/relaxing inside Kelas X-1!
 	break_slots = [
 		# 8 in Kantin Mitra (benches + food counter queue)
-		{"pos": Vector3(16.55, 0.16, -19.0), "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(-90)},
-		{"pos": Vector3(19.2, 0.16, -19.0), "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(90)},
-		{"pos": Vector3(16.55, 0.16, -14.0), "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(-90)},
-		{"pos": Vector3(19.2, 0.16, -14.0), "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(90)},
-		{"pos": Vector3(17.2, 0.16, -9.0),  "area": "kantin", "state": NPCController.BehaviorState.RESTING, "yaw": deg_to_rad(-90)},
+		{"pos": Vector3(16.55, 0.16, -19.0), "seat": Vector3(17.56, 0.15, -19.0), "area": "kantin", "state": NPCController.BehaviorState.SITTING, "yaw": deg_to_rad(-90)},
+		{"pos": Vector3(19.2, 0.16, -19.0), "seat": Vector3(18.84, 0.15, -19.0), "area": "kantin", "state": NPCController.BehaviorState.SITTING, "yaw": deg_to_rad(90)},
+		{"pos": Vector3(16.55, 0.16, -14.0), "seat": Vector3(17.56, 0.15, -14.0), "area": "kantin", "state": NPCController.BehaviorState.SITTING, "yaw": deg_to_rad(-90)},
+		{"pos": Vector3(19.2, 0.16, -14.0), "seat": Vector3(18.84, 0.15, -14.0), "area": "kantin", "state": NPCController.BehaviorState.SITTING, "yaw": deg_to_rad(90)},
+		{"pos": Vector3(17.2, 0.16, -9.0),  "seat": Vector3(17.56, 0.15, -9.0), "area": "kantin", "state": NPCController.BehaviorState.SITTING, "yaw": deg_to_rad(-90)},
 		{"pos": Vector3(22.1, 0.16, -16.5), "area": "kantin", "state": NPCController.BehaviorState.CHATTING, "yaw": deg_to_rad(-90)},
 		{"pos": Vector3(22.1, 0.16, -14.2), "area": "kantin", "state": NPCController.BehaviorState.CHATTING, "yaw": deg_to_rad(-90)},
 		{"pos": Vector3(22.1, 0.16, -11.5), "area": "kantin", "state": NPCController.BehaviorState.CHATTING, "yaw": deg_to_rad(-90)},
@@ -115,8 +126,8 @@ func _build_slots() -> void:
 		# 4 relaxing / chatting inside Kelas X-1!
 		{"pos": Vector3(-23.2, 0.16, -21.0), "area": "class", "state": NPCController.BehaviorState.CHATTING, "yaw": deg_to_rad(-90)},
 		{"pos": Vector3(-22.0, 0.16, -21.0), "area": "class", "state": NPCController.BehaviorState.CHATTING, "yaw": deg_to_rad(90)},
-		{"pos": Vector3(-25.4, 0.16, -25.8), "area": "class", "state": NPCController.BehaviorState.SITTING, "yaw": 0.0},
-		{"pos": Vector3(-21.2, 0.16, -25.8), "area": "class", "state": NPCController.BehaviorState.SITTING, "yaw": 0.0},
+		{"pos": classroom_slots[0]["pos"], "area": "class", "state": NPCController.BehaviorState.SITTING, "yaw": 0.0},
+		{"pos": classroom_slots[2]["pos"], "area": "class", "state": NPCController.BehaviorState.SITTING, "yaw": 0.0},
 	]
 
 	# Residential home destinations for 16:00 dismissal!
@@ -146,13 +157,8 @@ func _spawn_all_npcs() -> void:
 		var npc := npc_scene.instantiate() as NPCController
 		add_child(npc)
 		npc.setup_model(load(STUDENT_MODELS[i % STUDENT_MODELS.size()]), student_names[i], "student")
+		npc.desk_seat = classroom_slots[i]["pos"]
 		npc.move_speed = randf_range(3.1, 3.6)
-		# Half already inside their classrooms preparing, half arriving via gate toward classrooms!
-		if i < 10:
-			var sl := classroom_slots[i]
-			npc.snap_to(sl["pos"], NPCController.BehaviorState.SITTING, sl["yaw"])
-		else:
-			npc.global_position = Vector3(-1.5 + (i - 10) * 1.4, 0.12, 19.5 + (i % 2) * 2.5)
 		students.append(npc)
 
 	# 6 Teachers wearing dark-blue uniforms!
@@ -181,13 +187,51 @@ func _spawn_all_npcs() -> void:
 	staff_npcs.append(kantin_staff)
 
 
+func _walkway_point(x: float, z: float) -> Vector3:
+	return Vector3(x, WALK_Y, clampf(z, WALK_NORTH_Z, WALK_SOUTH_Z))
+
+
+## Walkway waypoints between two campus positions: along the west/east strip,
+## crossing at the north connector when it is closer than the south one.
+func _walkway_route(from_pos: Vector3, to_pos: Vector3) -> Array[Vector3]:
+	var from_east := from_pos.x > 9.0
+	var to_east := to_pos.x > 9.0
+	var pts: Array[Vector3] = []
+	pts.append(_walkway_point(WALK_EAST_X if from_east else WALK_WEST_X, from_pos.z))
+	if from_east != to_east:
+		var cross_z := WALK_NORTH_Z if (from_pos.z + to_pos.z) * 0.5 < -18.0 else WALK_SOUTH_Z
+		pts.append(Vector3(WALK_EAST_X if from_east else WALK_WEST_X, WALK_Y, cross_z))
+		pts.append(Vector3(WALK_WEST_X if from_east else WALK_EAST_X, WALK_Y, cross_z))
+	pts.append(_walkway_point(WALK_EAST_X if to_east else WALK_WEST_X, to_pos.z))
+	return pts
+
+
+## Walkway waypoints from a campus position out through the main gate.
+func _walkway_to_gate(from_pos: Vector3) -> Array[Vector3]:
+	var pts: Array[Vector3] = []
+	if from_pos.x > 9.0:
+		pts.append(_walkway_point(WALK_EAST_X, from_pos.z))
+		pts.append(_walkway_point(WALK_EAST_X, WALK_SOUTH_Z))
+	else:
+		pts.append(_walkway_point(WALK_WEST_X, from_pos.z))
+		pts.append(_walkway_point(WALK_WEST_X, WALK_SOUTH_Z))
+	pts.append(WALK_ENTRY)
+	pts.append(GATE_MID)
+	pts.append(ROAD_EW_MID)
+	return pts
+
+
 func _path_to_classroom(i: int, from_pos: Vector3) -> Array[Vector3]:
 	var pts: Array[Vector3] = []
 	var room := _student_rooms[i]
 	var door_out := DOOR_X1_OUT if room == 0 else DOOR_PRAC_OUT
 	var door_in := DOOR_X1_IN if room == 0 else DOOR_PRAC_IN
-	# If currently outside west building/corridor, enter via field corridor exit first
+	# Enter along the perimeter walkways instead of crossing the courtyard center.
 	if from_pos.x > -14.0:
+		if from_pos.z > WALK_SOUTH_Z:
+			pts.append(WALK_ENTRY)
+		pts.append(_walkway_point(WALK_WEST_X, from_pos.z))
+		pts.append(_walkway_point(WALK_WEST_X, door_out.z))
 		pts.append(Vector3(-13.5, 0.12, door_out.z))
 	if from_pos.x > -18.0:
 		pts.append(door_out)
@@ -199,6 +243,7 @@ func _path_to_classroom(i: int, from_pos: Vector3) -> Array[Vector3]:
 func _path_from_class_to_target(i: int, from_pos: Vector3, final_pos: Vector3) -> Array[Vector3]:
 	var pts: Array[Vector3] = []
 	var room := _student_rooms[i]
+	var route_from := from_pos
 	# Only exit doorway if actually inside the classroom!
 	if from_pos.x < -18.0:
 		var door_in := DOOR_X1_IN if room == 0 else DOOR_PRAC_IN
@@ -206,25 +251,37 @@ func _path_from_class_to_target(i: int, from_pos: Vector3, final_pos: Vector3) -
 		pts.append(door_in)
 		pts.append(door_out)
 		pts.append(Vector3(-13.5, 0.12, door_out.z))
+		route_from = Vector3(-13.5, WALK_Y, door_out.z)
+	pts.append_array(_walkway_route(route_from, final_pos))
 	pts.append(final_pos)
 	return pts
+
+
+func _dispatch_morning_students(minute: int) -> void:
+	if not _morning_commute:
+		return
+	for i in range(students.size()):
+		var student := students[i]
+		if student.visible or minute < STUDENT_DEPARTURES[i]:
+			continue
+		student.show()
+		var path: Array[Vector3] = [ROAD_EW_MID, GATE_MID]
+		path.append_array(_path_to_classroom(i, student.global_position))
+		student.navigate_path(path, NPCController.BehaviorState.MOVING_TO_CLASSROOM, NPCController.BehaviorState.SITTING, classroom_slots[i]["yaw"], 3.6)
 
 
 func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> void:
 	var west_yaw := deg_to_rad(90.0)   # faces -X (toward flagpole & main building)
 	var east_yaw := deg_to_rad(-90.0)  # faces +X (teachers facing students)
+	_morning_commute = phase_id == "home_morning"
 
 	match phase_id:
 		"home_morning":
-			# Before 06:45: students go to their CLASSROOMS first (NOT straight to assembly field!)
 			for i in range(students.size()):
 				var st := students[i]
-				if i < 10:
-					st.snap_to(classroom_slots[i]["pos"], NPCController.BehaviorState.SITTING, classroom_slots[i]["yaw"])
-				else:
-					st.snap_to(Vector3(-1.5 + (i - 10) * 1.4, 0.12, 19.5 + (i % 2) * 2.5), NPCController.BehaviorState.IDLE)
-					var path := _path_to_classroom(i, st.global_position)
-					st.navigate_path(path, NPCController.BehaviorState.MOVING_TO_CLASSROOM, NPCController.BehaviorState.SITTING, 0.0, 3.6)
+				st.snap_to(home_destinations[i], NPCController.BehaviorState.IDLE)
+				st.wear_backpack()
+				st.hide()
 			for idx in range(teachers.size()):
 				var ts := teacher_class_slots[idx]
 				teachers[idx].snap_to(ts["pos"], NPCController.BehaviorState.IDLE, ts["yaw"])
@@ -276,7 +333,7 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 					pts.append(bs["pos"])
 				else:
 					pts = _path_from_class_to_target(i, st.global_position, bs["pos"])
-				st.navigate_path(pts, NPCController.BehaviorState.MOVING_TO_CAFETERIA, bs["state"], bs["yaw"], 4.2)
+				st.navigate_path(pts, NPCController.BehaviorState.MOVING_TO_CAFETERIA, bs["state"], bs["yaw"], 4.2, bs.get("seat", Vector3.INF))
 			# Teachers relax at cafeteria entrance & corridor
 			var t_break := [
 				Vector3(15.6, 0.16, -11.5), Vector3(15.6, 0.16, -16.5),
@@ -289,20 +346,27 @@ func _on_phase_changed(phase_id: String, _title: String, _subtitle: String) -> v
 				t.navigate_path(p, NPCController.BehaviorState.WALKING, NPCController.BehaviorState.CHATTING, east_yaw if idx < 2 else 0.0, 3.8)
 
 		"go_home":
-			# 16:00: everyone walks out the main gate and heads toward individual neighborhood houses!
+			# 16:00: students collect their backpack from their classroom desk, then everyone walks home.
 			for i in range(students.size()):
 				var st := students[i]
-				var p: Array[Vector3] = []
-				if st.global_position.x < -18.0:
-					p.append(DOOR_X1_IN if _student_rooms[i] == 0 else DOOR_PRAC_IN)
-					p.append(DOOR_X1_OUT if _student_rooms[i] == 0 else DOOR_PRAC_OUT)
-				p.append(GATE_MID)
-				p.append(ROAD_EW_MID)
+				var room := _student_rooms[i]
+				var door_in := DOOR_X1_IN if room == 0 else DOOR_PRAC_IN
+				var door_out := DOOR_X1_OUT if room == 0 else DOOR_PRAC_OUT
+				var p: Array[Vector3] = _walkway_route(st.global_position, Vector3(-13.5, WALK_Y, door_out.z))
+				p.append(Vector3(-13.5, WALK_Y, door_out.z))
+				p.append(door_out)
+				p.append(door_in)
+				p.append(classroom_slots[i]["pos"])
+				p.append(door_in)
+				p.append(door_out)
+				p.append(Vector3(-13.5, WALK_Y, door_out.z))
+				p.append_array(_walkway_to_gate(Vector3(-13.5, WALK_Y, door_out.z)))
 				p.append(home_destinations[i % home_destinations.size()])
-				st.navigate_path(p, NPCController.BehaviorState.LEAVING_SCHOOL, NPCController.BehaviorState.IDLE, deg_to_rad(180), 4.0)
+				st.navigate_path(p, NPCController.BehaviorState.LEAVING_SCHOOL, NPCController.BehaviorState.IDLE, deg_to_rad(180), 4.2)
 			for idx in range(teachers.size()):
 				var t := teachers[idx]
-				var tp: Array[Vector3] = [GATE_MID, ROAD_EW_MID, Vector3(-18.0 + idx * 7.0, 0.12, 31.2)]
+				var tp: Array[Vector3] = _walkway_to_gate(t.global_position)
+				tp.append(Vector3(-18.0 + idx * 7.0, 0.12, 31.2))
 				t.navigate_path(tp, NPCController.BehaviorState.LEAVING_SCHOOL, NPCController.BehaviorState.IDLE, deg_to_rad(180), 3.6)
 
 

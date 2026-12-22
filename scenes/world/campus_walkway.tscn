@@ -1,0 +1,376 @@
+[gd_scene format=3 uid="uid://c35b37ore343p"]
+
+[ext_resource type="Material" path="res://assets/materials/walkway_green.tres" id="1_u2ve2"]
+[ext_resource type="Material" path="res://assets/materials/walkway_yellow.tres" id="2_q0hff"]
+[ext_resource type="Material" path="res://assets/materials/walkway_arrow.tres" id="3_5qy0x"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_gactc"]
+size = Vector3(2.4, 0.03, 39.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j58fm"]
+size = Vector3(0.12, 0.004, 37.352226)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ef70s"]
+size = Vector3(0.12, 0.004, 35.116737)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fvbdh"]
+size = Vector3(0.14, 0.004, 0.62)
+
+[sub_resource type="PrismMesh" id="PrismMesh_eobky"]
+size = Vector3(0.56, 0.56, 0.004)
+
+[sub_resource type="BoxMesh" id="BoxMesh_nq20b"]
+size = Vector3(0.14, 0.004, 0.62)
+
+[sub_resource type="PrismMesh" id="PrismMesh_t58v1"]
+size = Vector3(0.56, 0.56, 0.004)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xpie5"]
+size = Vector3(2.4, 0.03, 39.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tmrfd"]
+size = Vector3(0.12, 0.004, 35.117393)
+
+[sub_resource type="BoxMesh" id="BoxMesh_t6uma"]
+size = Vector3(0.12, 0.004, 7.482007)
+
+[sub_resource type="BoxMesh" id="BoxMesh_s76l3"]
+size = Vector3(0.14, 0.004, 0.62)
+
+[sub_resource type="PrismMesh" id="PrismMesh_3bxyr"]
+size = Vector3(0.56, 0.56, 0.004)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yymgg"]
+size = Vector3(0.14, 0.004, 0.62)
+
+[sub_resource type="PrismMesh" id="PrismMesh_7uyex"]
+size = Vector3(0.56, 0.56, 0.004)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ssfoc"]
+size = Vector3(2.4, 0.03, 13.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xepmt"]
+size = Vector3(0.12, 0.004, 13.54187)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ua5p5"]
+size = Vector3(0.12, 0.004, 11.887756)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dtbry"]
+size = Vector3(0.14, 0.004, 0.62)
+
+[sub_resource type="PrismMesh" id="PrismMesh_muvu2"]
+size = Vector3(0.56, 0.56, 0.004)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ordys"]
+size = Vector3(2.4, 0.03, 7.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j5jxp"]
+size = Vector3(0.12, 0.004, 7.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2txp2"]
+size = Vector3(0.12, 0.004, 7.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_r2o7g"]
+size = Vector3(0.14, 0.004, 0.62)
+
+[sub_resource type="PrismMesh" id="PrismMesh_mjf4s"]
+size = Vector3(0.56, 0.56, 0.004)
+
+[sub_resource type="BoxMesh" id="BoxMesh_goq0k"]
+size = Vector3(2.4, 0.03, 13.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tjwgh"]
+size = Vector3(0.12, 0.004, 13.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mtcq4"]
+size = Vector3(0.12, 0.004, 13.65918)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bxgqv"]
+size = Vector3(0.14, 0.004, 0.62)
+
+[sub_resource type="PrismMesh" id="PrismMesh_fql2u"]
+size = Vector3(0.56, 0.56, 0.004)
+
+[sub_resource type="BoxMesh" id="BoxMesh_uttvp"]
+size = Vector3(2.4, 0.03, 7.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_u11t0"]
+size = Vector3(0.12, 0.004, 7.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_q5u6c"]
+size = Vector3(0.12, 0.004, 7.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_s3mhx"]
+size = Vector3(0.14, 0.004, 0.62)
+
+[sub_resource type="PrismMesh" id="PrismMesh_5bxeb"]
+size = Vector3(0.56, 0.56, 0.004)
+
+[node name="CampusWalkway" type="Node3D" unique_id=876956128]
+
+[node name="WalkwayWest" type="Node3D" parent="." unique_id=1768531430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.7, 0.115, -16.4)
+
+[node name="Surface" type="MeshInstance3D" parent="WalkwayWest" unique_id=1812636789]
+material_override = ExtResource("1_u2ve2")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_gactc")
+
+[node name="EdgeLeft" type="MeshInstance3D" parent="WalkwayWest" unique_id=192203671]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1000004, 0.016999997, 1.0841675)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_j58fm")
+
+[node name="EdgeRight" type="MeshInstance3D" parent="WalkwayWest" unique_id=146795744]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1000004, 0.016999997, 0.0021438599)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ef70s")
+
+[node name="Arrows" type="Node3D" parent="WalkwayWest" unique_id=1839192729]
+
+[node name="Arrow_1" type="Node3D" parent="WalkwayWest/Arrows" unique_id=740720908]
+transform = Transform3D(-0.5, 0, -4.371139e-08, 0, 0.5, 0, 4.371139e-08, 0, -0.5, 0, 0.017, -16.8)
+
+[node name="Shaft" type="MeshInstance3D" parent="WalkwayWest/Arrows/Arrow_1" unique_id=20519820]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.19)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_fvbdh")
+
+[node name="Head" type="MeshInstance3D" parent="WalkwayWest/Arrows/Arrow_1" unique_id=604955659]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.38)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("PrismMesh_eobky")
+
+[node name="Arrow_8" type="Node3D" parent="WalkwayWest/Arrows" unique_id=825105090]
+transform = Transform3D(-0.5, 0, -4.371139e-08, 0, 0.5, 0, 4.371139e-08, 0, -0.5, 0, 0.017, 16.8)
+
+[node name="Shaft" type="MeshInstance3D" parent="WalkwayWest/Arrows/Arrow_8" unique_id=2051061966]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.19)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_nq20b")
+
+[node name="Head" type="MeshInstance3D" parent="WalkwayWest/Arrows/Arrow_8" unique_id=1170984837]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.38)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("PrismMesh_t58v1")
+
+[node name="WalkwayEast" type="Node3D" parent="." unique_id=1037138646]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.7, 0.115, -16.4)
+
+[node name="Surface" type="MeshInstance3D" parent="WalkwayEast" unique_id=667039991]
+material_override = ExtResource("1_u2ve2")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xpie5")
+
+[node name="EdgeLeft" type="MeshInstance3D" parent="WalkwayEast" unique_id=368577257]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1000004, 0.016999997, -0.0014190674)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_tmrfd")
+
+[node name="EdgeRight" type="MeshInstance3D" parent="WalkwayEast" unique_id=107584132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1000004, 0.016999997, 16.058994)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_t6uma")
+
+[node name="Arrows" type="Node3D" parent="WalkwayEast" unique_id=1425593589]
+
+[node name="Arrow_1" type="Node3D" parent="WalkwayEast/Arrows" unique_id=741821847]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0.017, -16.8)
+
+[node name="Shaft" type="MeshInstance3D" parent="WalkwayEast/Arrows/Arrow_1" unique_id=1566659295]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.19)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_s76l3")
+
+[node name="Head" type="MeshInstance3D" parent="WalkwayEast/Arrows/Arrow_1" unique_id=933722756]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.38)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("PrismMesh_3bxyr")
+
+[node name="Arrow_8" type="Node3D" parent="WalkwayEast/Arrows" unique_id=2019860255]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0.46068954, 0.016999997, 16.8)
+
+[node name="Shaft" type="MeshInstance3D" parent="WalkwayEast/Arrows/Arrow_8" unique_id=591828150]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.19)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_yymgg")
+
+[node name="Head" type="MeshInstance3D" parent="WalkwayEast/Arrows/Arrow_8" unique_id=1864338342]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.38)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("PrismMesh_7uyex")
+
+[node name="Arrow_9" type="Node3D" parent="WalkwayEast/Arrows" unique_id=706893363]
+transform = Transform3D(-0.5, 0, -7.54979e-08, 0, 0.5, 0, 7.54979e-08, 0, -0.5, -0.39572334, 0.016999997, 16.8)
+
+[node name="Shaft" type="MeshInstance3D" parent="WalkwayEast/Arrows/Arrow_9" unique_id=965185404]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.19)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_yymgg")
+
+[node name="Head" type="MeshInstance3D" parent="WalkwayEast/Arrows/Arrow_9" unique_id=144015641]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.38)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("PrismMesh_7uyex")
+
+[node name="WalkwaySouthW" type="Node3D" parent="." unique_id=845688920]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4.75, 0.115, 2.2)
+
+[node name="Surface" type="MeshInstance3D" parent="WalkwaySouthW" unique_id=1080771945]
+material_override = ExtResource("1_u2ve2")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ssfoc")
+
+[node name="EdgeLeft" type="MeshInstance3D" parent="WalkwaySouthW" unique_id=1607056926]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.016999997, 0.020996094)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xepmt")
+
+[node name="EdgeRight" type="MeshInstance3D" parent="WalkwaySouthW" unique_id=598528914]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1000001, 0.016999997, 3.1617126)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ua5p5")
+
+[node name="Arrows" type="Node3D" parent="WalkwaySouthW" unique_id=2058099288]
+
+[node name="Arrow_1" type="Node3D" parent="WalkwaySouthW/Arrows" unique_id=279394513]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0.017, -2.4)
+
+[node name="Shaft" type="MeshInstance3D" parent="WalkwaySouthW/Arrows/Arrow_1" unique_id=2014669945]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.19)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_dtbry")
+
+[node name="Head" type="MeshInstance3D" parent="WalkwaySouthW/Arrows/Arrow_1" unique_id=1582508869]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.38)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("PrismMesh_muvu2")
+
+[node name="WalkwaySouthE" type="Node3D" parent="." unique_id=88965195]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 5.8, 0.115, 2.2)
+
+[node name="Surface" type="MeshInstance3D" parent="WalkwaySouthE" unique_id=876494621]
+material_override = ExtResource("1_u2ve2")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ordys")
+
+[node name="EdgeLeft" type="MeshInstance3D" parent="WalkwaySouthE" unique_id=382898607]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.017, 0)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_j5jxp")
+
+[node name="EdgeRight" type="MeshInstance3D" parent="WalkwaySouthE" unique_id=1101812471]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0.017, 0)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_2txp2")
+
+[node name="Arrows" type="Node3D" parent="WalkwaySouthE" unique_id=1524895520]
+
+[node name="Arrow_1" type="Node3D" parent="WalkwaySouthE/Arrows" unique_id=1433997321]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0.017, 0)
+
+[node name="Shaft" type="MeshInstance3D" parent="WalkwaySouthE/Arrows/Arrow_1" unique_id=429984302]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.19)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_r2o7g")
+
+[node name="Head" type="MeshInstance3D" parent="WalkwaySouthE/Arrows/Arrow_1" unique_id=973055342]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.38)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("PrismMesh_mjf4s")
+
+[node name="WalkwayNorthW" type="Node3D" parent="." unique_id=846090077]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4.75, 0.115, -35)
+
+[node name="Surface" type="MeshInstance3D" parent="WalkwayNorthW" unique_id=1158677903]
+material_override = ExtResource("1_u2ve2")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_goq0k")
+
+[node name="EdgeLeft" type="MeshInstance3D" parent="WalkwayNorthW" unique_id=1594699071]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.017, 0)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_tjwgh")
+
+[node name="EdgeRight" type="MeshInstance3D" parent="WalkwayNorthW" unique_id=670280377]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0999985, 0.016999997, 0.079589844)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_mtcq4")
+
+[node name="Arrows" type="Node3D" parent="WalkwayNorthW" unique_id=568163235]
+
+[node name="Arrow_2" type="Node3D" parent="WalkwayNorthW/Arrows" unique_id=1638681602]
+transform = Transform3D(-0.5, 0, -4.371139e-08, 0, 0.5, 0, 4.371139e-08, 0, -0.5, 0, 0.017, 2.4)
+
+[node name="Shaft" type="MeshInstance3D" parent="WalkwayNorthW/Arrows/Arrow_2" unique_id=1049834242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.19)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_bxgqv")
+
+[node name="Head" type="MeshInstance3D" parent="WalkwayNorthW/Arrows/Arrow_2" unique_id=1324483115]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.38)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("PrismMesh_fql2u")
+
+[node name="WalkwayNorthE" type="Node3D" parent="." unique_id=593864661]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 5.8, 0.115, -35)
+
+[node name="Surface" type="MeshInstance3D" parent="WalkwayNorthE" unique_id=1202636629]
+material_override = ExtResource("1_u2ve2")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_uttvp")
+
+[node name="EdgeLeft" type="MeshInstance3D" parent="WalkwayNorthE" unique_id=911668441]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.017, 0)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_u11t0")
+
+[node name="EdgeRight" type="MeshInstance3D" parent="WalkwayNorthE" unique_id=1764180127]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0.017, 0)
+material_override = ExtResource("2_q0hff")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_q5u6c")
+
+[node name="Arrows" type="Node3D" parent="WalkwayNorthE" unique_id=1644811679]
+
+[node name="Arrow_1" type="Node3D" parent="WalkwayNorthE/Arrows" unique_id=1448082374]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0.017, 0)
+
+[node name="Shaft" type="MeshInstance3D" parent="WalkwayNorthE/Arrows/Arrow_1" unique_id=1910666366]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.19)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_s3mhx")
+
+[node name="Head" type="MeshInstance3D" parent="WalkwayNorthE/Arrows/Arrow_1" unique_id=644147445]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.38)
+material_override = ExtResource("3_5qy0x")
+cast_shadow = 0
+mesh = SubResource("PrismMesh_5bxeb")
